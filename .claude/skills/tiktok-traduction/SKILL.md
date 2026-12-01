@@ -67,11 +67,12 @@ Travailler dans un dossier du scratchpad, ex. `D=$SCRATCH/trad_<nom>`. Les rendu
 
 ## 3. Voix (ElevenLabs)
 
-- Outil `creative_generate_speech`, modèle `eleven_v4`, **`generations_count: 1`**, tout le texte en **une seule prise**
+- Outil `creative_generate_speech`, modèle **`eleven_v3`** (mesuré : seul modèle pleine bande — aigus à -14/-22 dB, fond à -85 dB ;
+  v4 et multilingual_v2 sont coupés à ~8,5 kHz avec un fond à -65 dB → voix « radio » + souffle audible en voix seule), **`generations_count: 1`**, tout le texte en **une seule prise**
   (prosodie naturelle). Ne jamais relancer une génération pour « réessayer » : chaque appel est facturé.
 - Voix de la chaîne : **Aurele** `dWO8qUk49XKRMp3TSmAT` (homme, français standard, grave et calme) — garder la même voix
   d'une vidéo à l'autre. Sinon `creative_list_voices` avec `languages:["fr"]`, `gender`, `descriptives:["deep","calm"]`.
-- **Ton calme et posé** (demande explicite de l'utilisateur) : commencer le prompt par `[calm] [softly]`, et `[slowly]`
+- **Ton calme et posé** (demande explicite de l'utilisateur) : commencer le prompt par `[calm]` (PAS `[softly]` : respirations et graves en trop), et `[slowly]`
   + « … » sur la question finale. v4 n'a pas de réglage de vitesse : le rythme vient du texte court + des balises.
 - Coût observé : ~700–800 crédits pour ~130–140 mots. Écrire les nombres en lettres dans le prompt (« quatre-vingt-deux »)
   et les garder en chiffres dans `script_fr.txt` (sous-titres).
@@ -163,6 +164,7 @@ Clés (toutes optionnelles, coordonnées en pixels source — voir docstring de 
 | Bord de porte grignoté au fondu des titres | reconstruction trop large | colonnes sombres exclues (déjà dans le script) ; résidu de ~3 images acceptable |
 | Voix qui « pompe » / timbre modifié | `atempo` | Rubber Band, tempo ≤ 1,22 |
 | Caméra qui accélère/freine | ralenti par phrase | courbe lissée σ = 2 s |
+| Bruit parasite en voix seule | souffle de fond de la prise v4 remonté par la normalisation + grésillement de l'exciteur | **eleven_v3** + respirations adoucies + -14 LUFS sans écraser |
 | Voix étouffée, « radio » | prise ElevenLabs coupée à ~8,5 kHz + graves gonflés par `[softly]` | restauration auto dans `6_mixer.py` |
 | Coupures brutales entre les phrases | voix découpée puis recollée | `--continu` (voix intacte) |
 | Mot final mal compris | musique qui monte à la fin | ducking −9 dB sur la dernière phrase + creux EQ |
