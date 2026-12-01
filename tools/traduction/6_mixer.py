@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Étape 6 — musique (rallongée sans ralentir), ducking sous la voix, volume, assemblage final.
 
-    python3 -I tools/traduction/6_mixer.py <dossier> <sortie.mp4> [--sans-musique]
+    python3 -I tools/traduction/6_mixer.py <dossier> <sortie.mp4> [--sans-musique] [--adoucir-souffles] [--voix-brute]
 
 Entrées : video_fr_silent.mp4, voice_fr.wav, music.wav, words_fr.json
 Musique : si elle est plus courte que la voix, on répète un passage de N temps choisi par similarité
@@ -37,7 +37,7 @@ if air_db < -40 and "--voix-brute" not in sys.argv:
     print(f"voix restaurée (aigus d'origine à {air_db:.0f} dB au-dessus de 10 kHz : coupés par ElevenLabs)")
     print("   -> mieux : générer la voix avec eleven_v3 (pleine bande, fond -85 dB) plutôt que v4 / multilingual_v2")
 
-if NO_MUSIC:  # voice alone = every breath is exposed: soften them (never inside words, never cut)
+if NO_MUSIC and "--adoucir-souffles" in sys.argv:  # opt-in: would also flatten deliberate [sighs]/[exhales] tags
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from respirations import soften_breaths
     v, secs = soften_breaths(v, sr, f"{D}/words_fr.json", depth=10.0, margin=0.12)

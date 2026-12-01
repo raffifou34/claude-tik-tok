@@ -92,7 +92,8 @@ print(f"alignement texte/voix : {matched:.0%} des mots du script retrouvés")
 fr_s = [fr_words[bounds[i]:bounds[i + 1]] for i in range(len(SCRIPT))]
 
 af = [] if TEMPO == 1.0 else ["-af", f"rubberband=tempo={TEMPO}:transients=mixed:detector=soft:formant=preserved:pitchq=quality"]
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{D}/voice_fr_raw.mp3", *af,
+SRC = f"{D}/voice_fr_raw.wav" if os.path.exists(f"{D}/voice_fr_raw.wav") else f"{D}/voice_fr_raw.mp3"  # .wav = pauses resserrées
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", SRC, *af,
                 "-ac", "1", "-ar", str(SR), f"{D}/.vfr_fast.wav"], check=True)
 a, _ = sf.read(f"{D}/.vfr_fast.wav")
 out = np.zeros(int((info["duration"] * 2 + 30) * SR))
