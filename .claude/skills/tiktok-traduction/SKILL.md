@@ -95,6 +95,21 @@ Travailler dans un dossier du scratchpad, ex. `D=$SCRATCH/trad_<nom>`. Les rendu
   jamais d'à-coups. Ralenti moyen observé 1,2×, max 1,6×, décalage voix/image ≤ 0,3 s.
 - **Ne pas** utiliser `minterpolate` (interpolation de mouvement) : images fantômes sur le dessin animé. On répète des images.
 
+### Voix plus humaine (balises d'émotion, eleven_v3)
+- Placer quelques balises aux moments clés, pas à chaque phrase : `[sighs]` après le fait choc, `[elderly voice]` pour
+  la réplique d'un vieux parent, `[warmly]`, `[serious]`, `[thoughtful]`, `[tired]`, `[sad]`, `[hesitant]`,
+  `[exhales]`, puis `[pause] [slowly]` avant la question finale. Les balises ne sont pas prononcées.
+- Effet secondaire : ~1–1,6 s de pause (silence numérique pur) par balise → `resserrer_pauses.py <dossier> 0.5`
+  AVANT `3_caler_voix.py` : retire seulement le silence pur, garde 0,5 s par pause, soupirs intacts.
+- Ne pas utiliser `--adoucir-souffles` au mixage : il aplatirait les soupirs voulus.
+
+### Voix fournie par l'utilisateur (le plus sûr pour la qualité)
+L'outil ElevenLabs de la session rend un MP3 128 kb/s et, en v4 / multilingual_v2, coupé vers 8,5 kHz ; sur le site,
+l'utilisateur choisit format et réglages (il travaille en **v4**). Si le rendu ne lui convient pas, lui proposer
+de générer la voix lui-même (texte de `script_fr.txt` d'un bloc) et d'envoyer le fichier : le copier en
+`voice_fr_raw.mp3` (ou `.wav`), puis `3_caler_voix.py --continu`, et `6_mixer.py … --sans-musique --voix-brute`
+(aucun traitement autre que le volume).
+
 ## 4. config.json (textes à l'image)
 
 Lire `ocr.json` pour trouver : la bande verticale des sous-titres anglais (grands textes, souvent centre à ~69 % de la hauteur),
