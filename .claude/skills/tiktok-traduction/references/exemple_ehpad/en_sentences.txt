@@ -1,0 +1,25 @@
+00    0.00-  0.96  Your dad is 82.
+01    1.30-  2.40  He can't live alone anymore.
+02    2.74-  4.28  Years ago he made you promise something.
+03    4.64-  5.76  You never put me in a care home.
+04    6.04-  6.62  You said yes.
+05    7.02-  7.86  It was easy to say.
+06    8.24-  8.88  Now you're 40.
+07    9.30-  9.72  Two kids.
+08   10.18- 10.52  A mortgage.
+09   10.98- 12.30  A job that needs you every day.
+10   12.68- 14.04  Last night he fell over in the kitchen.
+11   14.64- 17.04  The doctor says he needs someone with him day and night.
+12   17.28- 18.62  You could bring him to live with you.
+13   18.86- 19.56  You'd keep your promise.
+14   19.96- 20.80  He'd stay with family.
+15   21.10- 22.12  But you'd be up every night.
+16   22.46- 23.58  Your wife is already exhausted.
+17   23.96- 25.14  Your kids barely see you.
+18   25.44- 27.12  Or you could place him in a care home with nurses.
+19   27.62- 27.96  A garden.
+20   28.34- 29.26  Someone awake all night.
+21   29.26- 30.78  But you would have broken your promise.
+22   31.12- 31.86  And he'd know it.
+23   32.30- 32.92  Keep your word.
+24   33.12- 34.04  Or protect your family.

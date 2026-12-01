@@ -118,3 +118,8 @@ warm yellow window lights | warm golden sunset | cold blue-grey hospital fluores
 - `start` (secondes) ou `at_word` (index dans `words.json`, généré automatiquement à partir de la voix) déclenche le plan.
 - `move` : `push_in`, `push_in_fast`, `pull_out`, `pan_left`, `pan_right`, `tilt_up`, `tilt_down`, `static`.
 - `focus` : point [x, y] (0–1) vers lequel zoomer. `desaturate` : 0–1.
+
+## 5. Voir aussi
+- **Traduire une vidéo existante** (voix FR, sous-titres, textes du décor) : skill `tiktok-traduction`.
+- Réglages audio/sous-titres validés sur les traductions (Rubber Band, ducking, −11 LUFS, Montserrat Black contour 8 px)
+  : à reprendre aussi pour les créations originales.

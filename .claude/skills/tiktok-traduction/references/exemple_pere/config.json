@@ -1,0 +1,22 @@
+{
+ "caption": {
+  "band": [
+   630,
+   750
+  ],
+  "default_y": 690,
+  "max_words": 2,
+  "max_chars": 16,
+  "size": 96,
+  "stroke": 3,
+  "font": "Montserrat-ExtraBold.ttf",
+  "fallback_x_max": 400
+ },
+ "protect": [
+  "tiktok",
+  "tik",
+  "oddly",
+  "logical",
+  "@"
+ ]
+}

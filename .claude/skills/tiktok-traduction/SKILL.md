@@ -1,0 +1,151 @@
+---
+name: tiktok-traduction
+description: Traduire en français (ou autre langue) une vidéo TikTok existante en qualité « publiable » — voix off IA calée sur l'image, musique d'origine conservée, sous-titres anglais incrustés effacés et remplacés, textes dessinés dans le décor (bulles, panneaux, plaques) traduits. À utiliser dès que l'utilisateur envoie une vidéo (.mp4) à traduire, doubler ou « refaire en français ».
+---
+
+# Skill : traduire une vidéo TikTok (voix + sous-titres + décor)
+
+Validé sur deux vidéos de dilemme moral : « le père de 87 ans » (576×1024, filigrane TikTok) et « EHPAD »
+(1080×1920 natif, bulle + panneaux + plaques). L'utilisateur a jugé le résultat « exactement ce que j'attendais ».
+Objectif : **qualité visuelle et sonore avant tout** — on vérifie chaque étape en images avant de passer à la suivante.
+
+Scripts : `tools/traduction/` (chaîne numérotée 0 → 6, un dossier de travail par vidéo).
+Exemples de fichiers d'entrée réels : `references/exemple_ehpad/` et `references/exemple_pere/`.
+
+---
+
+## 0. Installation (une fois par conteneur, ~3 min)
+
+```bash
+pip install -q faster-whisper fonttools brotli librosa soundfile opencv-python-headless
+pip install -q --index-url https://download.pytorch.org/whl/cpu torch torchaudio
+pip install -q demucs easyocr
+# torch et torchvision DOIVENT avoir la même version (sinon « operator torchvision::nms does not exist ») :
+T=$(python3 -c "import torch;print(torch.__version__.split('+')[0])")
+pip install -q --force-reinstall --no-deps --index-url https://download.pytorch.org/whl/cpu torchvision "torch==$T"
+ffmpeg -hide_banner -filters | grep rubberband   # doit exister (accélération de la voix sans changer le timbre)
+```
+Polices : `assets/fonts/Montserrat-Black.ttf` et `Montserrat-ExtraBold.ttf` (OFL), déjà dans le dépôt.
+Lancer les scripts Python avec `python3 -I` (isolement : le dossier de la vidéo ne doit pas pouvoir injecter de module).
+
+## 1. Déroulé (≈ 40–60 min par vidéo, dont ~25 min de calcul)
+
+Travailler dans un dossier du scratchpad, ex. `D=$SCRATCH/trad_<nom>`. Les rendus longs se lancent en arrière-plan
+(`nohup … &` + attente par une boucle `until` en `run_in_background`), jamais en `sleep` au premier plan.
+
+| # | Commande | Ce qu'il faut regarder avant de continuer |
+|---|---|---|
+| 0 | `python3 -I tools/traduction/0_preparer.py <video.mp4> $D` | `sheet.png` (scènes, **écran de fin TikTok**, textes dans le décor, filigrane) et `en_sentences.txt` |
+| 1 | `python3 -I tools/traduction/1_separer_musique.py $D` | doit afficher `music.wav OK` (aucune voix résiduelle) |
+| 2 | `nohup python3 -I tools/traduction/2_reperer_soustitres.py $D &` | ~6–14 min. Lancer tôt, en parallèle des étapes 3a–3c |
+| 3a | écrire `$D/script_fr.txt` | **exactement une ligne par ligne de `en_sentences.txt`** |
+| 3b | générer la voix ElevenLabs → `$D/voice_fr_raw.mp3` | voir §3 |
+| 3c | `python3 -I tools/traduction/3_caler_voix.py $D [1.18]` | colonne « ralenti » : idéalement ≤ 1,4 partout |
+| 4 | `python3 -I tools/traduction/4_lisser_ralenti.py $D [2.0]` | « décalage max » ≤ 0,30 s |
+| 5a | écrire `$D/config.json` (après lecture de `ocr.json`) | voir §4 |
+| 5b | `python3 -I tools/traduction/5_montage.py $D 150,520,975,1061` | **mode test** → `$D/test.png` ; itérer jusqu'à ce que ce soit propre |
+| 5c | `nohup python3 -I tools/traduction/5_montage.py $D &` | ~10–15 min en 1080p |
+| 6 | `python3 -I tools/traduction/6_mixer.py $D <sortie.mp4>` | volume ≈ -11 LUFS et transcription finale fidèle |
+| 7 | contrôle final §6, puis livrer avec `SendUserFile` (display `render`) | |
+
+**Écran de fin TikTok** (logo + pseudo sur fond noir, souvent les 3–5 dernières s) : le couper AVANT l'étape 0 :
+`ffmpeg -i in.mp4 -t <fin_en_s> -c:v libx264 -crf 14 -preset slow -c:a copy coupe.mp4`.
+
+## 2. Traduction (script_fr.txt)
+
+- Une ligne = une phrase anglaise, dans le même ordre (le calage se fait phrase à phrase). Si la transcription anglaise
+  a mal coupé une phrase, garder quand même le même nombre de lignes.
+- Garder la **2e personne (« tu »)**, des phrases courtes, le présent, les chiffres précis. Ton oral, naturel en France :
+  « care home » → **EHPAD** ; « mortgage » → crédit immobilier ; « mum/mom » → ta mère ; « £800 » → garder ou convertir selon la cible.
+- **Le français est ~20–30 % plus long** : viser la concision dès l'écriture (« Aujourd'hui, tu as 40 ans » plutôt qu'une périphrase).
+- Les citations entre « » : écrire `« Ne me mets jamais dans un EHPAD. »` (les guillemets sont recollés aux mots automatiquement).
+- Faire valider le texte par l'utilisateur seulement s'il l'a demandé ; sinon l'annoncer dans le compte rendu.
+
+## 3. Voix (ElevenLabs)
+
+- Outil `creative_generate_speech`, modèle `eleven_v4`, **`generations_count: 1`**, tout le texte en **une seule prise**
+  (prosodie naturelle). Ne jamais relancer une génération pour « réessayer » : chaque appel est facturé.
+- Voix de la chaîne : **Aurele** `dWO8qUk49XKRMp3TSmAT` (homme, français standard, grave et calme) — garder la même voix
+  d'une vidéo à l'autre. Sinon `creative_list_voices` avec `languages:["fr"]`, `gender`, `descriptives:["deep","calm"]`.
+- Coût observé : ~800 crédits pour ~140 mots. Écrire les nombres en lettres dans le prompt (« quatre-vingt-deux »)
+  et les garder en chiffres dans `script_fr.txt` (sous-titres).
+- Interroger `creative_get_flow_run_status` jusqu'à `all_completed`, puis `curl -sfL -o $D/voice_fr_raw.mp3 "<content_url>"`.
+
+### Calage (étape 3) — réglages qui ont marché
+- Accélération **Rubber Band** `tempo=1.18` (timbre et formants préservés) — pas `atempo`. Ne pas dépasser ~1.22.
+- Pauses entre phrases = 90 % des pauses anglaises, bornées 0,20–0,45 s.
+- Découpage de la voix FR en phrases par programmation dynamique (ponctuation + silences) : robuste aux points
+  ajoutés/oubliés par Whisper. Les sous-titres utilisent le **texte exact** du script, pas la transcription.
+- Si le français déborde encore : **l'image est ralentie** (étape 4) avec une courbe de vitesse **lissée** (σ = 2 s),
+  jamais d'à-coups. Ralenti moyen observé 1,2×, max 1,6×, décalage voix/image ≤ 0,3 s.
+- **Ne pas** utiliser `minterpolate` (interpolation de mouvement) : images fantômes sur le dessin animé. On répète des images.
+
+## 4. config.json (textes à l'image)
+
+Lire `ocr.json` pour trouver : la bande verticale des sous-titres anglais (grands textes, souvent centre à ~69 % de la hauteur),
+le filigrane, et les textes du décor avec leurs images de début/fin. Script d'inspection utile :
+```python
+import json; o = json.load(open(f"{D}/ocr.json"))
+for k in sorted(o, key=int):
+    for b in o[k]: print(int(k), round(int(k)/30, 1), b)   # filtrer par hauteur, y, texte…
+```
+Clés (toutes optionnelles, coordonnées en pixels source — voir docstring de `5_montage.py`) :
+- `caption.band` : [y_min, y_max] des **centres** des sous-titres anglais. Trop large = des textes du décor
+  (pierre tombale, panneau « NO SERVICE ») seraient effacés ; trop étroit = sous-titres oubliés.
+- `caption.default_y`, `max_words` (3), `max_chars` (18), `size` (92), `stroke` (8), `font` : **copier le style de la source**
+  (mesurer sur une image pleine résolution ; Montserrat Black + contour noir 8 px colle à la plupart des TikTok).
+- `caption.fallback_x_max` + `protect` : vidéo avec filigrane (ex. `["tiktok","@","oddly","logical"]`, x max ≈ 0,69×largeur).
+  **Ne jamais effacer le filigrane d'un créateur.**
+- `bubbles` : bulle de dialogue blanche → `frames` [début, fin] (mesurer quand le blanc apparaît/disparaît), `roi`, `text`.
+- `titles` : textes en surimpression fixes (couleur unie + contour sombre) → `start_frame` = **première image où le titre
+  apparaît vraiment** (sinon faux positifs : titres fantômes et flou sur la scène précédente), `region`, `items`
+  (`color` ∈ yellow/blue/red/green/white, `lines` FR).
+- `plaques` : petits panneaux qui bougent avec la caméra → `from_frame`, `items` [{en, fr}] (suivis via l'OCR, extrapolés à l'entrée du champ).
+- Les petits textes du décor croisés par un sous-titre (ex. légendes « mute / keypad / speaker » d'un téléphone) sont
+  protégés et **restaurés automatiquement** à partir de leur dernière apparition intacte (suivi zoom + translation).
+- Laisser en anglais ce qui se comprend tel quel (« Work » sur un écran, « Dr. Patel », UI de téléphone) — le dire à l'utilisateur.
+
+## 5. Son (étape 6)
+
+- Musique d'origine séparée par demucs. Si elle est trop courte : **rallonger par répétition d'un passage de N temps**
+  (similarité chroma+MFCC > ~0,95, raccord 80 ms) — **jamais la ralentir**.
+- Musique 5 dB sous la voix ; **ducking** −4 dB pendant la voix, −9 dB sur la dernière phrase (la question finale doit
+  être limpide) ; creux d'égaliseur −4 dB à 2,5 kHz et −2 dB à 1,2 kHz ; fondu de sortie 2 s.
+- Normalisation 2 passes + limiteur → ≈ −11 LUFS (les originaux mesurés : −10,4 / −10,5 LUFS).
+- `--sans-musique` si la musique pose problème (l'utilisateur l'autorise).
+
+## 6. Contrôle qualité (obligatoire avant de livrer)
+
+1. **Planche contact** du rendu final (`fps=1,scale=150:-1,tile=11x4`) : aucun mot anglais, sous-titres FR présents et bien placés.
+2. **Recadrages pleine résolution** sur : chaque texte du décor remplacé, les images juste AVANT l'apparition des titres
+   (faux positifs), les zones où un sous-titre croise un élément du décor (icônes, légendes, boutons), les ratés d'OCR.
+   Pour retrouver une image source s dans la sortie : index j tel que `round(timemap_frames[j]*fps) == s`.
+3. **Transcription Whisper `medium`** du mix final (affichée par l'étape 6) : comparer au script. Si un mot clé est mal
+   entendu, transcrire la voix seule : si elle est correcte, c'est la musique → augmenter le ducking ; sinon,
+   régénérer seulement la phrase concernée (≈ 40 crédits) après accord de l'utilisateur.
+   (Whisper se laisse influencer par le contexte : « ta femme » vs « ta famille » — juger aussi passage isolé.)
+4. Durée, résolution (1080×1920), volume. Livrer `SendUserFile` + compte rendu : ce qui est fait, crédits dépensés,
+   défauts résiduels **nommés honnêtement** (ex. « encoche de 3 images sur un bord de porte »), ce qui est resté en anglais.
+
+## 7. Pièges rencontrés (et réglés)
+
+| Symptôme | Cause | Réglage |
+|---|---|---|
+| `operator torchvision::nms does not exist` | torch/torchvision désaccordés | réinstaller torchvision CPU à la version de torch |
+| OCR ~14 min | lecture pleine résolution | `2_reperer` lit à 540 px de large au-dessus de 700 px |
+| Texte du décor effacé (pierre tombale) | bande des sous-titres trop large | resserrer `caption.band` |
+| Filigrane rongé | zone de secours trop large | `protect` + `fallback_x_max` |
+| Icônes/légendes effacées | zone de secours trop haute / sous-titre qui chevauche | secours = hauteur des sous-titres voisins ; restauration des légendes |
+| Lettres pleines non effacées dans une bulle | « fermeture » morphologique insuffisante | remplissage par contours (déjà dans le script) |
+| Titres fantômes avant leur apparition | `start_frame` trop tôt | le régler sur la vraie première image |
+| Bord de porte grignoté au fondu des titres | reconstruction trop large | colonnes sombres exclues (déjà dans le script) ; résidu de ~3 images acceptable |
+| Voix qui « pompe » / timbre modifié | `atempo` | Rubber Band, tempo ≤ 1,22 |
+| Caméra qui accélère/freine | ralenti par phrase | courbe lissée σ = 2 s |
+| Mot final mal compris | musique qui monte à la fin | ducking −9 dB sur la dernière phrase + creux EQ |
+| Image fantôme au ralenti | `minterpolate` | répétition d'images |
+
+## 8. Droits
+
+Ces vidéos appartiennent à leurs créateurs. Garder leur filigrane, ne pas le masquer ; rappeler à l'utilisateur que la
+version traduite sert à étudier le format et que pour publier il vaut mieux produire ses propres histoires
+(skill `tiktok-dilemme`).
