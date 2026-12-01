@@ -109,6 +109,15 @@ l'utilisateur choisit format et réglages (il travaille en **v4**). Si le rendu 
 de générer la voix lui-même (texte de `script_fr.txt` d'un bloc) et d'envoyer le fichier : le copier en
 `voice_fr_raw.mp3` (ou `.wav`), puis `3_caler_voix.py --continu`, et `6_mixer.py … --sans-musique --voix-brute`
 (aucun traitement autre que le volume).
+**C'est la méthode retenue par l'utilisateur** (validée sur EHPAD, voix « Justin Doré – Documentary Narrator » v4) :
+- l'utilisateur envoie la vidéo d'origine + le fichier ElevenLabs (une prise d'un bloc) ; si la vidéo est déjà
+  connue (même durée), reprendre le dossier existant (video.mp4 1080p, ocr.json, config.json, script_fr.txt) ;
+- contrôler le fichier (bande passante, fond, crête, LUFS) mais NE PAS resserrer les pauses ni « restaurer » ;
+- `--voix-brute` = un seul gain linéaire vers -14 LUFS, plafonné à -1 dBFS de crête, sans limiteur ni
+  rééchantillonnage : si la prise est à -19 LUFS avec crête -2 dBFS, la vidéo sort vers -18 LUFS. C'est voulu ;
+  forcer -14 compresserait des secondes entières de voix ;
+- une prise site de ~50 s pour une source de 35 s donne un ralenti moyen ~1,45× : acceptable ; au-delà,
+  suggérer à l'utilisateur la vitesse 1,05–1,1 dans les réglages du site.
 
 ## 4. config.json (textes à l'image)
 

@@ -3,6 +3,9 @@
 
     python3 -I tools/traduction/6_mixer.py <dossier> <sortie.mp4> [--sans-musique] [--adoucir-souffles] [--voix-brute]
 
+--voix-brute + --sans-musique : voix fournie par l'utilisateur → un seul gain linéaire (vers -14 LUFS, crête ≤ -1 dBFS),
+                ni restauration, ni limiteur, ni rééchantillonnage.
+
 Entrées : video_fr_silent.mp4, voice_fr.wav, music.wav, words_fr.json
 Musique : si elle est plus courte que la voix, on répète un passage de N temps choisi par similarité
           (chroma + MFCC, librosa) et on raccorde en fondu à puissance constante de 80 ms — jamais de ralenti.
@@ -86,17 +89,29 @@ if not NO_MUSIC:
     mix = mix + meq
 
 sf.write(f"{D}/.mix_pre.wav", mix.astype(np.float32), sr)
-TARGET = -14.0 if NO_MUSIC else -10.5   # voice alone: TikTok reference level, no limiter squeeze (= no distortion)
-meas = subprocess.run(["ffmpeg", "-hide_banner", "-i", f"{D}/.mix_pre.wav", "-af", f"loudnorm=I={TARGET}:TP=-1.0:LRA=9:print_format=json",
-                       "-f", "null", "-"], capture_output=True, text=True).stderr
-j = json.loads(meas[meas.rindex("{"):meas.rindex("}") + 1])
-ln = (f"loudnorm=I={TARGET}:TP=-1.0:LRA=9:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}"
-      f":measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true")
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{D}/.mix_pre.wav", "-af",
-                f"{ln}," + ("" if NO_MUSIC else "volume=1.5dB,") + "alimiter=limit=0.89:attack=3:release=60:level=false,aresample=48000",
-                "-c:a", "pcm_s16le", f"{D}/mix_final.wav"], check=True)
+if NO_MUSIC and "--voix-brute" in sys.argv:
+    # Voice supplied by the user: ONE linear gain only (towards -14 LUFS but never past -1 dBFS peak), no limiter,
+    # no resampling: the take is bit-for-bit what they heard on ElevenLabs, just louder.
+    st = subprocess.run(["ffmpeg", "-nostats", "-i", f"{D}/.mix_pre.wav", "-af", "ebur128=peak=sample", "-f", "null", "-"],
+                        capture_output=True, text=True).stderr
+    I = float([l for l in st.splitlines() if l.strip().startswith("I:")][-1].split()[1])
+    gain = min(-14.0 - I, -1.0 - 20 * np.log10(np.abs(mix).max() + 1e-12))
+    sf.write(f"{D}/mix_final.wav", (mix * 10 ** (gain / 20)).astype(np.float32), sr, subtype="PCM_24")
+    print(f"voix brute : gain {gain:+.1f} dB, aucun autre traitement")
+    TARGET = None
+else:
+    TARGET = -14.0 if NO_MUSIC else -10.5   # voice alone: TikTok reference level, no limiter squeeze (= no distortion)
+if TARGET is not None:
+  meas = subprocess.run(["ffmpeg", "-hide_banner", "-i", f"{D}/.mix_pre.wav", "-af", f"loudnorm=I={TARGET}:TP=-1.0:LRA=9:print_format=json",
+                         "-f", "null", "-"], capture_output=True, text=True).stderr
+  j = json.loads(meas[meas.rindex("{"):meas.rindex("}") + 1])
+  ln = (f"loudnorm=I={TARGET}:TP=-1.0:LRA=9:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}"
+        f":measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true")
+  subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{D}/.mix_pre.wav", "-af",
+                  f"{ln}," + ("" if NO_MUSIC else "volume=1.5dB,") + "alimiter=limit=0.89:attack=3:release=60:level=false,aresample=48000",
+                  "-c:a", "pcm_s16le", f"{D}/mix_final.wav"], check=True)
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{D}/video_fr_silent.mp4", "-i", f"{D}/mix_final.wav", "-map", "0:v",
-                "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest",
+                "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest",
                 "-movflags", "+faststart", OUT], check=True)
 lufs = subprocess.run(["ffmpeg", "-nostats", "-i", OUT, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
 print("volume intégré :", [l.strip() for l in lufs.splitlines() if l.strip().startswith("I:")][-1])
