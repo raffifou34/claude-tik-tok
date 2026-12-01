@@ -9,6 +9,7 @@ Sortie  : video_fr_silent.mp4 (H.264 crf 15, preset slow, tune animation)
 
 config.json (toutes les clés sont optionnelles ; coordonnées en pixels source) :
 {
+  "emojis":   [["mot", "😔"], ...]              // emoji au-dessus du sous-titre contenant ce mot (ordre du script)
   "caption":  {"band": [y_min, y_max],          // centres verticaux possibles des sous-titres EN
                "default_y": 1335,               // hauteur des sous-titres FR si aucun EN détecté
                "max_words": 3, "max_chars": 18, "size": 92, "stroke": 8, "font": "Montserrat-Black.ttf",
@@ -25,7 +26,7 @@ import json, os, subprocess, sys
 import cv2, numpy as np
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from captions import caption, get_font
+from captions import caption, emoji, get_font
 
 D = sys.argv[1]
 info = json.load(open(f"{D}/info.json"))
@@ -319,6 +320,15 @@ def chunks(words, maxw, maxc):
         res.append((c[0][0] - 0.03, end, " ".join(x[2] for x in c)))
     return res
 CAPS = chunks(fr_words, CC["max_words"], CC["max_chars"])
+# Emojis above some captions: config "emojis": [["mot", "😔"], ...] in script order; each pair goes on the first
+# caption chunk (after the previous one) containing that word. Size "emoji_size" (110 px at 1080 wide).
+import re as _re
+_nw = lambda t: _re.sub(r"[^\w']", "", t.lower())
+EMO, _k = {}, 0
+for _w, _e in cfg.get("emojis", []):
+    while _k < len(CAPS) and _nw(_w) not in [_nw(x) for x in CAPS[_k][2].split()]: _k += 1
+    if _k == len(CAPS): print("emoji non placé (mot introuvable) :", _w, _e); break
+    EMO[_k] = _e; _k += 1
 
 if __name__ == "__main__":
     rd = cv2.VideoCapture(f"{D}/video.mp4"); state = {"i": -1, "f": None}
@@ -333,24 +343,36 @@ if __name__ == "__main__":
         Image.fromarray(np.hstack(ims)).save(f"{D}/test.png"); print("->", f"{D}/test.png"); sys.exit()
     ow, oh = (W, H) if W >= 1080 else (1080, int(round(1080 * H / W / 2)) * 2)  # small sources: upscale once, captions drawn sharp
     sc = ow / W
-    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{ow}x{oh}",
+    PEEK = [int(x) for x in os.environ.get("PEEK", "").split(",") if x]  # PEEK=120,300 : only these output frames -> peek.png
+    enc = None if PEEK else subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{ow}x{oh}",
                             "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "15", "-tune", "animation",
                             "-pix_fmt", "yuv420p", f"{D}/video_fr_silent.mp4"], stdin=subprocess.PIPE)
     cache, cap_imgs, last_y = {}, {}, CC["default_y"]
+    shots = []
     for j, v in enumerate(vmap):
+        if PEEK and j not in PEEK: continue
         s = min(int(round(v * FPS)), NSRC - 1)
         if s not in cache: cache.clear(); cache[s] = process(get(s), s)
         img, cy = cache[s]; img = img.copy()
         if sc != 1: img = img.resize((ow, oh), Image.LANCZOS)
         if cy: last_y = cy
         t = j / FPS
-        for c0, c1, text in CAPS:
+        for k, (c0, c1, text) in enumerate(CAPS):
             if c0 <= t < c1:
                 if text not in cap_imgs:
                     cap_imgs[text] = caption(text, CC["size"], CC["stroke"], CC["font"], scale=ow / 1080)
                 ci = cap_imgs[text]; y = min(max(last_y, CC["band"][0]), CC["band"][1]) * sc
                 img.alpha_composite(ci, ((ow - ci.width) // 2, int(y - ci.height / 2)))
+                if k in EMO:  # pop-in: 0.6 -> 1.12 -> 1.0 over 0.25 s, then still
+                    u = (t - c0) / 0.25
+                    z = 1.0 if u >= 1 else (0.6 + 0.52 * u / 0.6 if u < 0.6 else 1.12 - 0.12 * (u - 0.6) / 0.4)
+                    key = (EMO[k], round(z, 2))
+                    if key not in cap_imgs: cap_imgs[key] = emoji(EMO[k], cfg.get("emoji_size", 110) * z * ow / 1080)
+                    ei = cap_imgs[key]; ey = y - ci.height / 2 + 0.25 * ci.height - cfg.get("emoji_size", 110) * ow / 1080 * 0.62
+                    img.alpha_composite(ei, ((ow - ei.width) // 2, int(ey - ei.height / 2)))
                 break
+        if PEEK: shots.append(np.asarray(img.convert("RGB").resize((360, int(360 * oh / ow))))); continue
         enc.stdin.write(img.convert("RGB").tobytes())
         if j % 150 == 0: print("image", j, "/", len(vmap), flush=True)
+    if PEEK: Image.fromarray(np.hstack(shots)).save(f"{D}/peek.png"); print("->", f"{D}/peek.png"); sys.exit()
     enc.stdin.close(); enc.wait(); print("video_fr_silent.mp4 OK")

@@ -34,3 +34,20 @@ def caption(text, size=92, stroke=8, font="Montserrat-Black.ttf", scale=1.0):
     layer.alpha_composite(sh.filter(ImageFilter.GaussianBlur(6 * scale)))
     draw(layer, 0, (255, 255, 255, 255), stroke, (12, 12, 16, 255))
     return layer
+
+
+EMOJI_FONT = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"  # apt: fonts-noto-color-emoji (bitmap, only size 109)
+
+
+def emoji(char, size=110):
+    """Colour emoji as an RGBA image `size` px tall, with a soft shadow like the captions. Avoid ZWJ sequences
+    (👨‍👩‍👧) and U+FE0F variants: PIL's basic layout would draw them as several glyphs."""
+    f = ImageFont.truetype(EMOJI_FONT, 109)
+    l, t, r, b = f.getbbox(char)
+    im = Image.new("RGBA", (r - l + 20, b - t + 20), (0, 0, 0, 0))
+    ImageDraw.Draw(im).text((10 - l, 10 - t), char, font=f, embedded_color=True)
+    im = im.resize((int(im.width * size / 109), int(im.height * size / 109)), Image.LANCZOS)
+    pad = int(size * 0.2); out = Image.new("RGBA", (im.width + 2 * pad, im.height + 2 * pad), (0, 0, 0, 0))
+    sh = Image.new("RGBA", out.size, (0, 0, 0, 0)); sh.paste((0, 0, 0, 140), (pad, pad + int(size * 0.05)), im.getchannel("A"))
+    out.alpha_composite(sh.filter(ImageFilter.GaussianBlur(size * 0.06))); out.alpha_composite(im, (pad, pad))
+    return out

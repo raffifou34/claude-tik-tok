@@ -119,6 +119,16 @@ de générer la voix lui-même (texte de `script_fr.txt` d'un bloc) et d'envoyer
 - une prise site de ~50 s pour une source de 35 s donne un ralenti moyen ~1,45× : acceptable ; au-delà,
   suggérer à l'utilisateur la vitesse 1,05–1,1 dans les réglages du site.
 
+### Emojis dans les sous-titres (demandé par l'utilisateur, à faire par défaut)
+`config.json` → `"emojis": [["mot", "😔"], …]` dans l'ordre du script, `"emoji_size": 150`. Chaque emoji s'affiche
+**au-dessus** du bloc de sous-titre qui contient ce mot (même ponctuation que `words_fr.json`, ex. `"seul."`), avec
+un petit « pop » de 0,25 s. En mettre sur ~1 bloc sur 2 : mots concrets (👴 82 ans, 💸 crédit, 💼 travail,
+🩺 médecin, 🏥 EHPAD, 🌳 jardin) et émotions (😔 seul, 😰 tombé, 🥱 nuits blanches, 😫 épuisée, 💔 rompu).
+Police Noto Color Emoji (`fonts-noto-color-emoji`). **Éviter** les séquences ZWJ (👨‍👩‍👧, 👩‍⚕️, 😮‍💨),
+les variantes ❤️/☀️ (U+FE0F) et 👪 (rendu gris) : vérifier la planche avant le rendu.
+Aperçu sans tout rendre : `PEEK=50,250,600 python3 -I tools/traduction/5_montage.py $D` → `$D/peek.png`
+(images de SORTIE, sous-titres et emojis compris ; ne touche pas à video_fr_silent.mp4).
+
 ## 4. config.json (textes à l'image)
 
 Lire `ocr.json` pour trouver : la bande verticale des sous-titres anglais (grands textes, souvent centre à ~69 % de la hauteur),

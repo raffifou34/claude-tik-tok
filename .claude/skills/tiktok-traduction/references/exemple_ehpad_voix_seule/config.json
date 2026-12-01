@@ -1,0 +1,161 @@
+{
+ "caption": {
+  "band": [
+   1150,
+   1440
+  ],
+  "default_y": 1335
+ },
+ "bubbles": [
+  {
+   "frames": [
+    141,
+    175
+   ],
+   "roi": [
+    100,
+    250,
+    980,
+    650
+   ],
+   "text": "JAMAIS EN EHPAD"
+  }
+ ],
+ "titles": {
+  "start_frame": 970,
+  "region": [
+   100,
+   300,
+   1060,
+   480
+  ],
+  "items": [
+   {
+    "color": "yellow",
+    "lines": [
+     "TENIR TA",
+     "PROMESSE"
+    ]
+   },
+   {
+    "color": "blue",
+    "lines": [
+     "PROTÉGER TA",
+     "FAMILLE"
+    ]
+   }
+  ]
+ },
+ "plaques": {
+  "from_frame": 990,
+  "items": [
+   {
+    "en": "HOME",
+    "fr": "MAISON"
+   },
+   {
+    "en": "CARE",
+    "fr": "EHPAD"
+   }
+  ]
+ },
+ "emojis": [
+  [
+   "82",
+   "👴"
+  ],
+  [
+   "seul.",
+   "😔"
+  ],
+  [
+   "promettre",
+   "🤞"
+  ],
+  [
+   "EHPAD.",
+   "🏥"
+  ],
+  [
+   "oui.",
+   "🤝"
+  ],
+  [
+   "dire.",
+   "😅"
+  ],
+  [
+   "40",
+   "🧔"
+  ],
+  [
+   "enfants.",
+   "👦"
+  ],
+  [
+   "crédit.",
+   "💸"
+  ],
+  [
+   "travail",
+   "💼"
+  ],
+  [
+   "tombé",
+   "😰"
+  ],
+  [
+   "médecin",
+   "🩺"
+  ],
+  [
+   "nuit.",
+   "🌙"
+  ],
+  [
+   "chez",
+   "🏠"
+  ],
+  [
+   "famille.",
+   "🏡"
+  ],
+  [
+   "blanches.",
+   "🥱"
+  ],
+  [
+   "épuisée.",
+   "😫"
+  ],
+  [
+   "peine.",
+   "😢"
+  ],
+  [
+   "EHPAD,",
+   "🏥"
+  ],
+  [
+   "jardin.",
+   "🌳"
+  ],
+  [
+   "rompu",
+   "💔"
+  ],
+  [
+   "saurait.",
+   "😞"
+  ],
+  [
+   "Tenir",
+   "🤝"
+  ],
+  [
+   "famille.",
+   "🫂"
+  ]
+ ],
+ "emoji_size": 150
+}
