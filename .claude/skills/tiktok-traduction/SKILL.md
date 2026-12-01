@@ -40,7 +40,7 @@ Travailler dans un dossier du scratchpad, ex. `D=$SCRATCH/trad_<nom>`. Les rendu
 | 2 | `nohup python3 -I tools/traduction/2_reperer_soustitres.py $D &` | ~6–14 min. Lancer tôt, en parallèle des étapes 3a–3c |
 | 3a | écrire `$D/script_fr.txt` | **exactement une ligne par ligne de `en_sentences.txt`** |
 | 3b | générer la voix ElevenLabs → `$D/voice_fr_raw.mp3` | voir §3 |
-| 3c | `python3 -I tools/traduction/3_caler_voix.py $D [1.18]` | colonne « ralenti » : idéalement ≤ 1,4 partout |
+| 3c | `python3 -I tools/traduction/3_caler_voix.py $D --continu` | alignement ≥ 95 % ; colonne « ralenti » idéalement ≤ 1,5 |
 | 4 | `python3 -I tools/traduction/4_lisser_ralenti.py $D [2.0]` | « décalage max » ≤ 0,30 s |
 | 5a | écrire `$D/config.json` (après lecture de `ocr.json`) | voir §4 |
 | 5b | `python3 -I tools/traduction/5_montage.py $D 150,520,975,1061` | **mode test** → `$D/test.png` ; itérer jusqu'à ce que ce soit propre |
@@ -78,6 +78,10 @@ Travailler dans un dossier du scratchpad, ex. `D=$SCRATCH/trad_<nom>`. Les rendu
 - Interroger `creative_get_flow_run_status` jusqu'à `all_completed`, puis `curl -sfL -o $D/voice_fr_raw.mp3 "<content_url>"`.
 
 ### Calage (étape 3) — réglages qui ont marché
+- **Mode `--continu` = la règle** : la prise ElevenLabs reste d'un seul tenant (ni coupe, ni accélération, pauses et
+  respirations naturelles) et c'est l'image qui se cale dessus. L'ancien mode (phrases découpées puis recollées avec
+  des pauses « à l'anglaise ») produisait des **coupures audibles** (fins de mots rognées, silences numériques) —
+  l'utilisateur l'a entendu dès que la musique a été retirée. Bonus : vidéo plus courte et moins ralentie.
 - **Tempo 1.0 (aucune accélération) dès que le texte est adapté** : c'est ce qui garde l'intonation calme.
   Sinon Rubber Band `tempo` ≤ 1.18 (timbre et formants préservés) — jamais `atempo`.
 - Comparer la prosodie au narrateur d'origine (`vocals_en.wav`) : hauteur médiane, temps de parole, syllabes/s.
@@ -152,6 +156,7 @@ Clés (toutes optionnelles, coordonnées en pixels source — voir docstring de 
 | Bord de porte grignoté au fondu des titres | reconstruction trop large | colonnes sombres exclues (déjà dans le script) ; résidu de ~3 images acceptable |
 | Voix qui « pompe » / timbre modifié | `atempo` | Rubber Band, tempo ≤ 1,22 |
 | Caméra qui accélère/freine | ralenti par phrase | courbe lissée σ = 2 s |
+| Coupures brutales entre les phrases | voix découpée puis recollée | `--continu` (voix intacte) |
 | Mot final mal compris | musique qui monte à la fin | ducking −9 dB sur la dernière phrase + creux EQ |
 | Image fantôme au ralenti | `minterpolate` | répétition d'images |
 

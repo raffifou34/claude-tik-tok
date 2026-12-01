@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 """Étape 3 — resserrer la voix FR et la caler phrase par phrase sur les phrases anglaises.
 
-    python3 -I tools/traduction/3_caler_voix.py <dossier> [tempo=1.18]
+    python3 -I tools/traduction/3_caler_voix.py <dossier> --continu        # RECOMMANDÉ : voix intacte
+    python3 -I tools/traduction/3_caler_voix.py <dossier> [tempo=1.18]     # ancien mode : phrases recollées
+
+--continu : la voix ElevenLabs est gardée d'un seul tenant (ni coupe, ni accélération) avec ses pauses et
+            respirations naturelles ; c'est l'image qui se cale sur elle (ancres = début de chaque phrase).
+            Indispensable en version voix seule : les recollages phrase par phrase s'entendent (fins de mots
+            rognées, silences numériques).
 
 Entrées : voice_fr_raw.mp3 (une seule prise ElevenLabs), script_fr.txt (1 ligne = 1 phrase EN),
           words.json (EN), info.json
@@ -16,7 +22,9 @@ Affiche le ralenti local nécessaire par phrase : au-delà de ~1,4× partout, au
 import json, os, subprocess, sys, wave
 import numpy as np, soundfile as sf
 
-D = sys.argv[1]; TEMPO = float(sys.argv[2]) if len(sys.argv) > 2 else 1.18
+D = sys.argv[1]; CONTINU = "--continu" in sys.argv
+_num = [x for x in sys.argv[2:] if not x.startswith("--")]
+TEMPO = float(_num[0]) if _num else (1.0 if CONTINU else 1.18)
 SR = 44100
 SCRIPT = [l.strip() for l in open(f"{D}/script_fr.txt", encoding="utf-8") if l.strip()]
 info = json.load(open(f"{D}/info.json"))
@@ -83,18 +91,21 @@ matched = len(s2w) / max(len(s_tok), 1)
 print(f"alignement texte/voix : {matched:.0%} des mots du script retrouvés")
 fr_s = [fr_words[bounds[i]:bounds[i + 1]] for i in range(len(SCRIPT))]
 
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{D}/voice_fr_raw.mp3", "-af",
-                f"rubberband=tempo={TEMPO}:transients=mixed:detector=soft:formant=preserved:pitchq=quality",
+af = [] if TEMPO == 1.0 else ["-af", f"rubberband=tempo={TEMPO}:transients=mixed:detector=soft:formant=preserved:pitchq=quality"]
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{D}/voice_fr_raw.mp3", *af,
                 "-ac", "1", "-ar", str(SR), f"{D}/.vfr_fast.wav"], check=True)
 a, _ = sf.read(f"{D}/.vfr_fast.wav")
 out = np.zeros(int((info["duration"] * 2 + 30) * SR))
 cursor = 0.0; anchors = []; words = []
 for i, (sw, text) in enumerate(zip(fr_s, SCRIPT)):
     s0 = max(sw[0][0] / TEMPO - 0.05, 0); s1 = sw[-1][1] / TEMPO + 0.10
-    place = 0.0 if i == 0 else cursor + max(0.2, min((en_s[i][0][0] - en_s[i - 1][-1][1]) * 0.9, 0.45))
-    seg = a[int(s0 * SR):int(s1 * SR)].copy(); f = int(0.015 * SR)
-    seg[:f] *= np.linspace(0, 1, f); seg[-f:] *= np.linspace(1, 0, f)
-    out[int(place * SR):int(place * SR) + len(seg)] += seg
+    if CONTINU:  # keep the take untouched: sentence i simply starts where it starts in the take
+        place = 0.0 if i == 0 else s0
+    else:
+        place = 0.0 if i == 0 else cursor + max(0.2, min((en_s[i][0][0] - en_s[i - 1][-1][1]) * 0.9, 0.45))
+        seg = a[int(s0 * SR):int(s1 * SR)].copy(); f = int(0.015 * SR)
+        seg[:f] *= np.linspace(0, 1, f); seg[-f:] *= np.linspace(1, 0, f)
+        out[int(place * SR):int(place * SR) + len(seg)] += seg
     shift = place - s0; cursor = place + (s1 - s0)
     anchors.append([round(place, 3), en_s[i][0][0]])
     toks = text.split(); wt = [(x[0] / TEMPO + shift, x[1] / TEMPO + shift) for x in sw]
@@ -105,6 +116,9 @@ for i, (sw, text) in enumerate(zip(fr_s, SCRIPT)):
     words += [[round(b, 3), round(e, 3), t] for (b, e), t in zip(wt, toks)]
 tail = info["duration"] - en_s[-1][-1][1]
 total = round(cursor + max(tail, 1.6), 3)
+if CONTINU:
+    total = round(max(total, len(a) / SR + 0.3), 3)
+    out = np.concatenate([a, np.zeros(max(int(total * SR) - len(a), 0))])
 anchors.append([total, info["frames"] / info["fps"]])
 sf.write(f"{D}/voice_fr.wav", out[:int(total * SR)], SR)
 cw = []  # glue lone « » to their neighbours
