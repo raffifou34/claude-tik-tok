@@ -57,7 +57,11 @@ Travailler dans un dossier du scratchpad, ex. `D=$SCRATCH/trad_<nom>`. Les rendu
   a mal coupé une phrase, garder quand même le même nombre de lignes.
 - Garder la **2e personne (« tu »)**, des phrases courtes, le présent, les chiffres précis. Ton oral, naturel en France :
   « care home » → **EHPAD** ; « mortgage » → crédit immobilier ; « mum/mom » → ta mère ; « £800 » → garder ou convertir selon la cible.
-- **Le français est ~20–30 % plus long** : viser la concision dès l'écriture (« Aujourd'hui, tu as 40 ans » plutôt qu'une périphrase).
+- **Adapter, ne pas traduire mot à mot** : viser **le même nombre de syllabes que l'anglais** (±5 %). Une traduction
+  littérale fait ~20–45 % de syllabes en plus → il faut accélérer la voix → elle perd son calme. Exemples validés :
+  « It was easy to say » → « Facile à dire. » ; « Now you're 40 » → « Aujourd'hui, 40 ans. » ; « But you'd be up every
+  night » → « Mais tes nuits seraient blanches. » ; « Your kids barely see you » → « Tes enfants te voient à peine. »
+  Compter les syllabes (groupes de voyelles, e muet final retiré) pour EN et FR avant de générer la voix.
 - Les citations entre « » : écrire `« Ne me mets jamais dans un EHPAD. »` (les guillemets sont recollés aux mots automatiquement).
 - Faire valider le texte par l'utilisateur seulement s'il l'a demandé ; sinon l'annoncer dans le compte rendu.
 
@@ -67,15 +71,21 @@ Travailler dans un dossier du scratchpad, ex. `D=$SCRATCH/trad_<nom>`. Les rendu
   (prosodie naturelle). Ne jamais relancer une génération pour « réessayer » : chaque appel est facturé.
 - Voix de la chaîne : **Aurele** `dWO8qUk49XKRMp3TSmAT` (homme, français standard, grave et calme) — garder la même voix
   d'une vidéo à l'autre. Sinon `creative_list_voices` avec `languages:["fr"]`, `gender`, `descriptives:["deep","calm"]`.
-- Coût observé : ~800 crédits pour ~140 mots. Écrire les nombres en lettres dans le prompt (« quatre-vingt-deux »)
+- **Ton calme et posé** (demande explicite de l'utilisateur) : commencer le prompt par `[calm] [softly]`, et `[slowly]`
+  + « … » sur la question finale. v4 n'a pas de réglage de vitesse : le rythme vient du texte court + des balises.
+- Coût observé : ~700–800 crédits pour ~130–140 mots. Écrire les nombres en lettres dans le prompt (« quatre-vingt-deux »)
   et les garder en chiffres dans `script_fr.txt` (sous-titres).
 - Interroger `creative_get_flow_run_status` jusqu'à `all_completed`, puis `curl -sfL -o $D/voice_fr_raw.mp3 "<content_url>"`.
 
 ### Calage (étape 3) — réglages qui ont marché
-- Accélération **Rubber Band** `tempo=1.18` (timbre et formants préservés) — pas `atempo`. Ne pas dépasser ~1.22.
+- **Tempo 1.0 (aucune accélération) dès que le texte est adapté** : c'est ce qui garde l'intonation calme.
+  Sinon Rubber Band `tempo` ≤ 1.18 (timbre et formants préservés) — jamais `atempo`.
+- Comparer la prosodie au narrateur d'origine (`vocals_en.wav`) : hauteur médiane, temps de parole, syllabes/s.
+  Si la voix FR parle nettement plus vite que l'original, raccourcir le texte plutôt que d'accélérer.
 - Pauses entre phrases = 90 % des pauses anglaises, bornées 0,20–0,45 s.
-- Découpage de la voix FR en phrases par programmation dynamique (ponctuation + silences) : robuste aux points
-  ajoutés/oubliés par Whisper. Les sous-titres utilisent le **texte exact** du script, pas la transcription.
+- Découpage de la voix FR en phrases par **alignement de texte** (diff mot à mot script ↔ transcription) : robuste
+  quand Whisper fusionne des phrases courtes en liste à virgules (« 40 ans, deux enfants, un crédit ») ou écrit
+  « épade » pour EHPAD. Viser ≥ 95 % de mots retrouvés (affiché). Les sous-titres utilisent le **texte exact** du script.
 - Si le français déborde encore : **l'image est ralentie** (étape 4) avec une courbe de vitesse **lissée** (σ = 2 s),
   jamais d'à-coups. Ralenti moyen observé 1,2×, max 1,6×, décalage voix/image ≤ 0,3 s.
 - **Ne pas** utiliser `minterpolate` (interpolation de mouvement) : images fantômes sur le dessin animé. On répète des images.
@@ -112,7 +122,8 @@ Clés (toutes optionnelles, coordonnées en pixels source — voir docstring de 
 - Musique 5 dB sous la voix ; **ducking** −4 dB pendant la voix, −9 dB sur la dernière phrase (la question finale doit
   être limpide) ; creux d'égaliseur −4 dB à 2,5 kHz et −2 dB à 1,2 kHz ; fondu de sortie 2 s.
 - Normalisation 2 passes + limiteur → ≈ −11 LUFS (les originaux mesurés : −10,4 / −10,5 LUFS).
-- `--sans-musique` si la musique pose problème (l'utilisateur l'autorise).
+- **Version voix seule** (`--sans-musique`) : demandée par l'utilisateur pour la vidéo EHPAD — la voix posée sur l'image,
+  rien d'autre. Dans ce cas la qualité de la voix est exposée : c'est là que l'adaptation courte + tempo 1.0 compte le plus.
 
 ## 6. Contrôle qualité (obligatoire avant de livrer)
 

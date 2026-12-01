@@ -38,27 +38,49 @@ if not os.path.exists(f"{D}/words_fr_raw.json"):
               open(f"{D}/words_fr_raw.json", "w"), ensure_ascii=False)
 
 en_s = sentences(json.load(open(f"{D}/words.json")))
-fr_words = json.load(open(f"{D}/words_fr_raw.json"))
+# drop punctuation-only tokens whisper sometimes emits (a lone « or »), keep their mark on the neighbour
+fr_words = []
+for w in json.load(open(f"{D}/words_fr_raw.json")):
+    if any(c.isalnum() for c in w[2]): fr_words.append(w)
+    elif fr_words: fr_words[-1] = [fr_words[-1][0], fr_words[-1][1], fr_words[-1][2] + w[2]]
 assert len(en_s) == len(SCRIPT), f"script_fr.txt a {len(SCRIPT)} lignes, l'anglais {len(en_s)} phrases"
 
-# Re-split the FR whisper words into the script's sentences. Whisper sometimes adds or drops a full stop,
-# so choose the n-1 cut points by dynamic programming: candidates are words after a .?!» or a pause
-# >= 0.25 s; cost = distance to the expected position (by character share) + penalty if no punctuation.
+# Re-split the FR whisper words into the script's sentences by aligning the TEXT (like a diff): each script
+# sentence starts at the whisper word matched to its first word. Whisper's punctuation (it often merges short
+# sentences into a comma list, or adds/drops a full stop) and its misspellings ("épade" for EHPAD) don't matter.
+import difflib, re, unicodedata
+def norm_pieces(t):
+    t = unicodedata.normalize("NFKD", t.lower()); t = "".join(c for c in t if not unicodedata.combining(c))
+    return re.findall(r"[a-z0-9]+", t)
+s_tok, s_sent = [], []
+for i, line in enumerate(SCRIPT):
+    for p in norm_pieces(line): s_tok.append(p); s_sent.append(i)
+w_tok, w_idx = [], []
+for k, w in enumerate(fr_words):
+    for p in norm_pieces(w[2]): w_tok.append(p); w_idx.append(k)
+sm = difflib.SequenceMatcher(None, s_tok, w_tok, autojunk=False)
+s2w = {}
+for blk in sm.get_matching_blocks():
+    for d in range(blk.size): s2w[blk.a + d] = w_idx[blk.b + d]
 nW, nS = len(fr_words), len(SCRIPT)
-chars = np.cumsum([len(s) for s in SCRIPT]); expect = chars[:-1] / chars[-1] * nW
-wchars = np.cumsum([len(w[2]) + 1 for w in fr_words]); wpos = wchars / wchars[-1] * nW  # char-based word position
-cand = [k for k in range(1, nW) if fr_words[k - 1][2][-1:] in ".?!»" or fr_words[k][0] - fr_words[k - 1][1] >= 0.25]
-def cost(i, k):
-    return (wpos[k - 1] - expect[i]) ** 2 + (0 if fr_words[k - 1][2][-1:] in ".?!»" else 6.0)
-INF = 1e18; best = [[INF] * len(cand) for _ in range(nS - 1)]; prev = [[-1] * len(cand) for _ in range(nS - 1)]
-for j, k in enumerate(cand): best[0][j] = cost(0, k)
-for i in range(1, nS - 1):
-    for j, k in enumerate(cand):
-        for jj in range(j):
-            if best[i - 1][jj] + cost(i, k) < best[i][j]: best[i][j] = best[i - 1][jj] + cost(i, k); prev[i][j] = jj
-j = int(np.argmin(best[nS - 2])); cuts = []
-for i in range(nS - 2, -1, -1): cuts.append(cand[j]); j = prev[i][j]
-bounds = [0] + cuts[::-1] + [nW]
+starts = []
+for i in range(nS):
+    toks = [j for j in range(len(s_tok)) if s_sent[j] == i]
+    hit = [s2w[j] - (toks.index(j) if False else 0) for j in toks if j in s2w]
+    if hit:  # first matched token, shifted back by how many script tokens precede it in the sentence
+        j0 = next(j for j in toks if j in s2w); starts.append(max(s2w[j0] - toks.index(j0), 0))
+    else:
+        starts.append(None)
+for i in range(nS):  # sentences with no match at all: place them between their neighbours
+    if starts[i] is None:
+        lo = starts[i - 1] + 1 if i else 0
+        hi = next((starts[k] for k in range(i + 1, nS) if starts[k] is not None), nW)
+        starts[i] = (lo + hi) // 2
+starts[0] = 0
+for i in range(1, nS): starts[i] = min(max(starts[i], starts[i - 1] + 1), nW - (nS - i))
+bounds = starts + [nW]
+matched = len(s2w) / max(len(s_tok), 1)
+print(f"alignement texte/voix : {matched:.0%} des mots du script retrouvés")
 fr_s = [fr_words[bounds[i]:bounds[i + 1]] for i in range(len(SCRIPT))]
 
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{D}/voice_fr_raw.mp3", "-af",
