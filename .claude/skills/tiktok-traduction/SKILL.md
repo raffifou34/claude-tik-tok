@@ -121,6 +121,13 @@ Clés (toutes optionnelles, coordonnées en pixels source — voir docstring de 
 
 ## 5. Son (étape 6)
 
+- **Voix ElevenLabs « étouffée / comme à la radio »** : les prises arrivent en MP3 44,1 kHz mais leur contenu est
+  coupé net vers 8,5 kHz (-60 dB au-dessus de 10 kHz, contre ≈ -20 dB pour une vraie voix). Sans musique, ça s'entend.
+  `6_mixer.py` le détecte et **restaure** automatiquement : harmoniques d'exciteur gardées uniquement > 8,5 kHz,
+  ajoutées en parallèle (+5 dB), passe-haut 75 Hz, -3 dB à 220 Hz (les prises `[softly]` sont boomy), de-esser léger.
+  Cible : bande 10–16 kHz ≈ -20/-25 dB (relatif au total), comme la voix d'origine. `--voix-brute` pour désactiver.
+  Mesurer avec un profil par bandes (20-120, 120-300, 300-1k, 1-3k, 3-6k, 6-10k, 10-16k Hz) voix FR vs `vocals_en.wav`.
+
 - Musique d'origine séparée par demucs. Si elle est trop courte : **rallonger par répétition d'un passage de N temps**
   (similarité chroma+MFCC > ~0,95, raccord 80 ms) — **jamais la ralentir**.
 - Musique 5 dB sous la voix ; **ducking** −4 dB pendant la voix, −9 dB sur la dernière phrase (la question finale doit
@@ -156,6 +163,7 @@ Clés (toutes optionnelles, coordonnées en pixels source — voir docstring de 
 | Bord de porte grignoté au fondu des titres | reconstruction trop large | colonnes sombres exclues (déjà dans le script) ; résidu de ~3 images acceptable |
 | Voix qui « pompe » / timbre modifié | `atempo` | Rubber Band, tempo ≤ 1,22 |
 | Caméra qui accélère/freine | ralenti par phrase | courbe lissée σ = 2 s |
+| Voix étouffée, « radio » | prise ElevenLabs coupée à ~8,5 kHz + graves gonflés par `[softly]` | restauration auto dans `6_mixer.py` |
 | Coupures brutales entre les phrases | voix découpée puis recollée | `--continu` (voix intacte) |
 | Mot final mal compris | musique qui monte à la fin | ducking −9 dB sur la dernière phrase + creux EQ |
 | Image fantôme au ralenti | `minterpolate` | répétition d'images |

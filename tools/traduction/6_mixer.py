@@ -17,6 +17,24 @@ import numpy as np, soundfile as sf
 D, OUT = sys.argv[1], sys.argv[2]; NO_MUSIC = "--sans-musique" in sys.argv
 v, sr = sf.read(f"{D}/voice_fr.wav")
 if v.ndim > 1: v = v.mean(1)
+
+# --- Voice restoration. ElevenLabs takes arrive as 44.1 kHz MP3 but their content stops dead at ~8.5 kHz
+# (-60 dB above 10 kHz): heard alone, that sounds muffled, "through a radio". If so: rebuild the missing air with
+# exciter harmonics kept ONLY above 8.5 kHz and mixed in parallel (the 1–6 kHz body stays untouched),
+# remove rumble < 75 Hz, ease the 220 Hz mud ([softly] takes are boomy), soften sibilants.
+f_ = np.fft.rfftfreq(len(v), 1 / sr); P_ = np.abs(np.fft.rfft(v)) ** 2
+air_db = 10 * np.log10(P_[(f_ >= 10000) & (f_ < 16000)].sum() / P_[(f_ >= 1000) & (f_ < 3000)].sum() + 1e-12)
+if air_db < -40 and "--voix-brute" not in sys.argv:
+    sf.write(f"{D}/.v_in.wav", v, sr)
+    fc = ("[0:a]asplit[a][b];[a]highpass=f=75:poles=2,equalizer=f=220:t=q:w=1:g=-3[d];"
+          "[b]aexciter=amount=4:drive=8.5:freq=5000:ceil=18000:listen=1,"
+          "highpass=f=8500:poles=2,highpass=f=8500:poles=2,highpass=f=8500:poles=2,volume=5dB[h];"
+          "[d][h]amix=inputs=2:normalize=0,deesser=i=0.3:m=0.5:f=0.5[o]")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{D}/.v_in.wav", "-filter_complex", fc, "-map", "[o]",
+                    "-ar", str(sr), f"{D}/.v_rest.wav"], check=True)
+    v, _ = sf.read(f"{D}/.v_rest.wav")
+    if v.ndim > 1: v = v.mean(1)
+    print(f"voix restaurée (aigus d'origine à {air_db:.0f} dB au-dessus de 10 kHz : coupés par ElevenLabs)")
 db = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-12)
 mix = np.stack([v, v], 1)
 
