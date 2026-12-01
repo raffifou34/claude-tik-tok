@@ -11,7 +11,7 @@ Mix     : musique 5 dB sous la voix ; elle baisse de 4 dB quand la voix parle (9
           normalisation 2 passes + limiteur ≈ -11 LUFS (niveau des TikTok d'origine).
 Contrôle: transcription du mix final (whisper medium) affichée à la fin.
 """
-import json, subprocess, sys, wave
+import json, os, subprocess, sys, wave
 import numpy as np, soundfile as sf
 
 D, OUT = sys.argv[1], sys.argv[2]; NO_MUSIC = "--sans-musique" in sys.argv
@@ -35,6 +35,13 @@ if air_db < -40 and "--voix-brute" not in sys.argv:
     v, _ = sf.read(f"{D}/.v_rest.wav")
     if v.ndim > 1: v = v.mean(1)
     print(f"voix restaurée (aigus d'origine à {air_db:.0f} dB au-dessus de 10 kHz : coupés par ElevenLabs)")
+    print("   -> mieux : générer la voix avec eleven_v3 (pleine bande, fond -85 dB) plutôt que v4 / multilingual_v2")
+
+if NO_MUSIC:  # voice alone = every breath is exposed: soften them (never inside words, never cut)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from respirations import soften_breaths
+    v, secs = soften_breaths(v, sr, f"{D}/words_fr.json", depth=10.0, margin=0.12)
+    print(f"respirations adoucies : {secs:.2f} s atténuées de 10 dB")
 db = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-12)
 mix = np.stack([v, v], 1)
 
@@ -79,13 +86,14 @@ if not NO_MUSIC:
     mix = mix + meq
 
 sf.write(f"{D}/.mix_pre.wav", mix.astype(np.float32), sr)
-meas = subprocess.run(["ffmpeg", "-hide_banner", "-i", f"{D}/.mix_pre.wav", "-af", "loudnorm=I=-10.5:TP=-1.0:LRA=9:print_format=json",
+TARGET = -14.0 if NO_MUSIC else -10.5   # voice alone: TikTok reference level, no limiter squeeze (= no distortion)
+meas = subprocess.run(["ffmpeg", "-hide_banner", "-i", f"{D}/.mix_pre.wav", "-af", f"loudnorm=I={TARGET}:TP=-1.0:LRA=9:print_format=json",
                        "-f", "null", "-"], capture_output=True, text=True).stderr
 j = json.loads(meas[meas.rindex("{"):meas.rindex("}") + 1])
-ln = (f"loudnorm=I=-10.5:TP=-1.0:LRA=9:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}"
+ln = (f"loudnorm=I={TARGET}:TP=-1.0:LRA=9:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}"
       f":measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{D}/.mix_pre.wav", "-af",
-                f"{ln},volume=1.5dB,alimiter=limit=0.89:attack=3:release=60:level=false,aresample=48000",
+                f"{ln}," + ("" if NO_MUSIC else "volume=1.5dB,") + "alimiter=limit=0.89:attack=3:release=60:level=false,aresample=48000",
                 "-c:a", "pcm_s16le", f"{D}/mix_final.wav"], check=True)
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{D}/video_fr_silent.mp4", "-i", f"{D}/mix_final.wav", "-map", "0:v",
                 "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest",
