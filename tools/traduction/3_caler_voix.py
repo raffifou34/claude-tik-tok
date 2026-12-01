@@ -116,7 +116,7 @@ for i, (sw, text) in enumerate(zip(fr_s, SCRIPT)):
             wt.append((t0 + (t1 - t0) * acc / tot, t0 + (t1 - t0) * (acc + l) / tot)); acc += l
     words += [[round(b, 3), round(e, 3), t] for (b, e), t in zip(wt, toks)]
 tail = info["duration"] - en_s[-1][-1][1]
-total = round(cursor + max(tail, 1.6), 3)
+total = round(cursor + max(tail, 1.2), 3)  # same hold after the last word as the source (>= 1.2 s)
 if CONTINU:
     total = round(max(total, len(a) / SR + 0.3), 3)
     out = np.concatenate([a, np.zeros(max(int(total * SR) - len(a), 0))])

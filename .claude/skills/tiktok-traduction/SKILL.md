@@ -116,6 +116,10 @@ de générer la voix lui-même (texte de `script_fr.txt` d'un bloc) et d'envoyer
 - `--voix-brute` = un seul gain linéaire vers -14 LUFS, plafonné à -1 dBFS de crête, sans limiteur ni
   rééchantillonnage : si la prise est à -19 LUFS avec crête -2 dBFS, la vidéo sort vers -18 LUFS. C'est voulu ;
   forcer -14 compresserait des secondes entières de voix ;
+- **durée cible < 40 s** : v4 n'a PAS de curseur Vitesse sur le site → faire générer sans balises de pause
+  ([short pause], [long pause], [inhales deeply]), phrases courtes reliées par des virgules, `[fast-paced]` en tête ;
+  puis `resserrer_pauses.py $D 0.15 -60` (silence < -60 dB seulement, souffles gardés, pause sans souffle
+  ≥ 0,4 s) : EHPAD 44,4 s → 38,4 s de voix → vidéo 39,8 s, ralenti moyen 1,12× ;
 - une prise site de ~50 s pour une source de 35 s donne un ralenti moyen ~1,45× : acceptable ; au-delà,
   suggérer à l'utilisateur la vitesse 1,05–1,1 dans les réglages du site.
 
