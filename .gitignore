@@ -1,0 +1,5 @@
+projects/*/
+!projects/.gitkeep
+__pycache__/
+*.wav
+.video.mp4
