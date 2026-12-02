@@ -121,6 +121,17 @@ def erase_captions(f, s):
     for b in bx:
         xa, xb = int(max(b[0] - p, 0)), int(min(b[2] + p, W)); ya, yb = int(max(b[1] - p - y0, 0)), int(min(b[3] + p - y0, y1 - y0))
         mask[ya:yb, xa:xb] = white[ya:yb, xa:xb]
+    # big solid white shapes crossed by the caption (clock face, paper) are scenery, not letters: keep them
+    n_, lab_, st_, _ = cv2.connectedComponentsWithStats(mask)
+    ch = np.median([b[3] - b[1] for b in bx])
+    for c in range(1, n_):
+        x, y, w, h, a = st_[c]
+        if a > 0.35 * ch * ch and a > 0.55 * w * h: mask[lab_ == c] = 0
+    if CC.get("outline"):  # low-res sources: the caption's dark outline is blurred wide, erase it too
+        k = odd(CC["outline"] * K); box = np.zeros_like(mask)
+        for b in bx:
+            box[int(max(b[1] - p - y0, 0)):int(min(b[3] + p - y0, y1 - y0)), int(max(b[0] - p, 0)):int(min(b[2] + p, W))] = 255
+        mask = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))) & box
     if fallback:  # only white strokes hugging a dark outline
         mask &= cv2.dilate((roi.max(2) < 60).astype(np.uint8) * 255, np.ones((odd(7 * K),) * 2, np.uint8))
     if not mask.any(): return None

@@ -1,0 +1,24 @@
+{
+ "caption": {
+  "band": [
+   60,
+   720
+  ],
+  "default_y": 670,
+  "fixed": true,
+  "outline": 9
+ },
+ "protect": [
+  "tiktok",
+  "@",
+  "cardiac",
+  "ward",
+  "registered",
+  "organ",
+  "donation",
+  "claire",
+  "family",
+  "signature",
+  "not"
+ ]
+}

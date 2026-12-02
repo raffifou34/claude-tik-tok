@@ -134,6 +134,15 @@ sous-titres EN>}` et pas de clé `emojis`. Demander (ou reprendre la dernière p
 - Plaque : `"en"` peut être une liste de lectures OCR (« £800 » est lu E800, {800, 2800) ; une plaque
   disparaît 4 images après sa dernière lecture OCR. Montants : convertir en € à l'image comme dans la voix.
 
+### Sources basse définition / sous-titres EN qui bougent (vidéo « don d'organes »)
+- Sous-titres EN à des hauteurs variables : `band` large (ex. [60, 720] sur 1024) + `fixed` pour les FR ;
+  ajouter à `protect` les mots des textes du décor que la bande traverse (formulaire, panneaux : « cardiac »,
+  « registered », « not »…) sinon ils sont effacés.
+- `"outline": 9` (caption) : efface aussi le contour sombre flou des lettres sur les sources 576 px.
+- Les grandes formes blanches pleines traversées par un sous-titre (horloge, feuille) sont gardées automatiquement.
+- Rythme voix : `[fast-paced]` sur l'exposition, puis `[calm]` / `[slowly]` à partir de l'émotion (demande utilisateur) ;
+  dans ce cas ne retirer que le silence mort (`resserrer_pauses.py $D 0.35 -60`).
+
 ### Emojis dans les sous-titres (sur demande)
 `config.json` → `"emojis": [["mot", "😔"], …]` dans l'ordre du script, `"emoji_size": 150`. Chaque emoji s'affiche
 **au-dessus** du bloc de sous-titre qui contient ce mot (même ponctuation que `words_fr.json`, ex. `"seul."`), avec
