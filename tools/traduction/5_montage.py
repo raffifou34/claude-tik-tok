@@ -112,6 +112,7 @@ def small_text_boxes(s):
     out = [[A[t][i] + (B[t][i] - A[t][i]) * r for i in range(4)] if t in B else A[t] for t in A]
     return out + [B[t] for t in B if t not in A]
 
+LAST_MASK, CLEAN = {}, None
 def erase_captions(f, s):
     bx, fallback = caption_boxes(s)
     if not bx: return None
@@ -165,7 +166,11 @@ def erase_captions(f, s):
         mask[cv2.dilate(keep, np.ones((odd(3 * K),) * 2, np.uint8)) > 0] = 0
     for b in watermark_boxes(s):  # never touch the creator's watermark
         mask[int(max(b[1] - 6 * K - y0, 0)):int(max(b[3] + 6 * K - y0, 0)), int(max(b[0] - 6 * K, 0)):int(b[2] + 6 * K)] = 0
-    f[y0:y1] = cv2.inpaint(roi, mask, int(9 * K) or 3, cv2.INPAINT_TELEA)
+    LAST_MASK["y0"], LAST_MASK["m"] = y0, mask.copy()  # read by 2b_effacer_temporel.py
+    if CLEAN is not None:  # captions already removed from video_clean.mp4 (temporal fill): just keep the labels logic
+        f[y0:y1] = CLEAN[y0:y1]
+    else:
+        f[y0:y1] = cv2.inpaint(roi, mask, int(9 * K) or 3, cv2.INPAINT_TELEA)
     restore_labels(f, s, bx)
     return float(np.median([(b[1] + b[3]) / 2 for b in bx]))
 
@@ -366,11 +371,22 @@ for _w, _e in cfg.get("emojis", []):
 
 if __name__ == "__main__":
     rd = cv2.VideoCapture(f"{D}/video.mp4"); state = {"i": -1, "f": None}
+    _cl = f"{D}/video_clean.mp4" if os.path.exists(f"{D}/video_clean.mp4") else None  # from 2b_effacer_temporel.py
+    rc = cv2.VideoCapture(_cl) if _cl else None
+    if _cl: print("source nettoyée :", _cl)
     def get(s):
-        if s < state["i"]: rd.set(cv2.CAP_PROP_POS_FRAMES, s); state["i"] = s - 1
+        global CLEAN
+        if s < state["i"]:
+            rd.set(cv2.CAP_PROP_POS_FRAMES, s)
+            if rc: rc.set(cv2.CAP_PROP_POS_FRAMES, s)
+            state["i"] = s - 1
         while state["i"] < s:
             ok, fr = rd.read(); state["i"] += 1
             if ok: state["f"] = fr
+            if rc:
+                ok2, fc = rc.read()
+                if ok2: state["c"] = fc
+        CLEAN = state.get("c") if rc else None
         return state["f"]
     if len(sys.argv) > 2:  # test mode
         ims = [np.asarray(process(get(s), s)[0].convert("RGB").resize((360, int(360 * H / W)))) for s in map(int, sys.argv[2].split(","))]
