@@ -1,0 +1,16 @@
+00    0.00-  2.78  Your brother just crashed into a parked car and drove off.
+01    3.26-  4.42  Nobody else saw it.
+02    4.84-  6.74  An old man climbs out of the wreck in his slippers.
+03    7.16-  8.74  He asks you, did you see who hit me?
+04    9.00- 11.20  Unless he finds the driver, insurance won't pay.
+05   11.88- 14.22  But your brother is on his last warning for reckless driving.
+06   14.70- 15.98  Name him and he goes to prison.
+07   16.56- 18.48  And he's raising two little girls alone.
+08   19.36- 20.84  It'd be easy to say it was too dark.
+09   21.30- 22.86  Then you look inside the old man's car.
+10   23.36- 25.82  A pillow, a pot, a photo of his wife.
+11   26.48- 27.70  He lost his home when she died.
+12   28.08- 29.02  Now he lives in this car.
+13   29.50- 31.86  Tell the truth, and two girls lose their dad.
+14   32.34- 34.74  Stay quiet, and an old man has nowhere to sleep.
+15   35.40- 37.24  Do you name your brother or say you saw nothing?

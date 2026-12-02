@@ -21,6 +21,7 @@ config.json (toutes les clés sont optionnelles ; coordonnées en pixels source)
   "titles":   {"start_frame": 970, "region": [x0, y0, x1, y1],
                "items": [{"color": "yellow", "lines": ["TENIR TA", "PROMESSE"]},
                          {"color": "blue",   "lines": ["PROTÉGER TA", "FAMILLE"]}]},
+  "buttons":  {"from_frame": 1090, "items": [{"en": "NAME HIM", "fr": "DÉNONCER"}]},  // texte blanc sur pastille colorée
   "plaques":  {"from_frame": 990, "items": [{"en": "HOME", "fr": "MAISON"}, {"en": "CARE", "fr": "EHPAD"}]}
 }
 """
@@ -331,6 +332,28 @@ def plaques(f, s):
             d.text((x, (y0 + y1) / 2 - (bb + t) / 2), c, font=fnt, fill=rgb); x += w + sp
         f[:] = cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR)
 
+# ---------------------------------------------------------------- buttons (white text on a coloured pill, tracked from OCR)
+BC = cfg.get("buttons")
+BUTTONS = [(it["fr"], make_track(it["en"], BC["from_frame"])) for it in BC["items"]] if BC else []
+def buttons(f, s):
+    for fr, track in BUTTONS:
+        b = track(s)
+        if b is None: continue
+        x0, y0, x1, y1 = [int(round(v)) for v in b]; pad = max(int(3 * K), 2)
+        ex0, ey0, ex1, ey1 = max(x0 - pad, 0), max(y0 - pad, 0), min(x1 + pad, W), min(y1 + pad, H)
+        if ex1 - ex0 < 6 or ey1 - ey0 < 4: continue
+        roi = f[ey0:ey1, ex0:ex1]
+        text = roi.min(2) > 170  # white letters
+        if not text.any() or text.all(): continue
+        col = np.median(roi[~text], axis=0)
+        roi[:] = col.astype(np.uint8)  # the pill is a flat colour: repaint it under the old letters
+        cap_h = (y1 - y0) * 0.62; fnt = get_font(TITLE_FONT, cap_h / 0.73)
+        l, t, r, bb = fnt.getbbox(fr); tw = r - l; target = (x1 - x0) * 1.02
+        if tw > target: fnt = get_font(TITLE_FONT, cap_h / 0.73 * target / tw); l, t, r, bb = fnt.getbbox(fr); tw = r - l
+        im = Image.fromarray(cv2.cvtColor(f, cv2.COLOR_BGR2RGB)); d = ImageDraw.Draw(im)
+        d.text(((x0 + x1) / 2 - tw / 2 - l, (y0 + y1) / 2 - (bb + t) / 2), fr, font=fnt, fill=(255, 255, 255))
+        f[:] = cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR)
+
 # ---------------------------------------------------------------- per source frame
 def process(f, s):
     f = f.copy()
@@ -338,6 +361,7 @@ def process(f, s):
     bubbles(f, s)
     alpha = titles(f, s)
     plaques(f, s)
+    buttons(f, s)
     img = Image.fromarray(cv2.cvtColor(f, cv2.COLOR_BGR2RGB)).convert("RGBA")
     if alpha:
         for im, (x, y) in TITLES:
