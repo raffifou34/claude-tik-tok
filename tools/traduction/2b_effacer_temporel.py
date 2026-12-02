@@ -60,7 +60,7 @@ def warp_to(s, t):
     _warp[(s, t)] = w
     return w
 
-out = []; n_tmp = n_inp = 0
+out = []; n_tmp = n_inp = 0; px_left = []
 for s in range(N):
     if M[s] is None: out.append(F[s]); continue
     res = FALLBACK[s].copy()
@@ -73,7 +73,7 @@ for s in range(N):
         ring = cv2.bitwise_and(ring, free(s))
         todo.append((comp, ring))
     done = [False] * len(todo)
-    for d in range(1, 31):
+    for d in range(1, 61):
         if all(done): break
         for t in (s - d, s + d):
             if t < 0 or t >= N or all(done): continue
@@ -89,13 +89,15 @@ for s in range(N):
                         if w is None: break
                         wf = cv2.warpAffine(F[t], w, (W, H), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT)
                         wfree = cv2.warpAffine(free(t), w, (W, H), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP, borderValue=0)
-                if (wfree[comp > 0] < 128).mean() > 0.002: continue  # still covered by a caption in frame t
                 rp = ring > 0
                 if rp.sum() < 20: continue
                 diff = np.abs(wf[rp].astype(int) - F[s][rp].astype(int)).mean(1)
                 if diff.mean() > 6 or np.percentile(diff, 90) > 18: continue  # background moved / other shot
-                res[comp > 0] = wf[comp > 0]; done[i] = True
+                take = (comp > 0) & (wfree >= 128)  # the part of the stain visible in frame t (piece by piece)
+                res[take] = wf[take]; comp[take] = 0; todo[i] = (comp, ring)
+                if not comp.any(): done[i] = True
     n_tmp += sum(done); n_inp += len(done) - sum(done)
+    left = sum(int((c > 0).sum()) for c, _ in todo); px_left.append(left)
     out.append(res)
     if s % 50 == 0: print(f"image {s}/{N} : {n_tmp} taches remplies par le décor voisin, {n_inp} par inpainting", flush=True)
 
