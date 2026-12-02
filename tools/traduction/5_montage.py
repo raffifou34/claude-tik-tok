@@ -12,6 +12,7 @@ config.json (toutes les clés sont optionnelles ; coordonnées en pixels source)
   "emojis":   [["mot", "😔"], ...]              // emoji au-dessus du sous-titre contenant ce mot (ordre du script)
   "caption":  {"band": [y_min, y_max],          // centres verticaux possibles des sous-titres EN
                "default_y": 1335,               // hauteur des sous-titres FR si aucun EN détecté
+               "fixed": true,                   // sous-titres FR toujours à default_y (immobiles), sinon suivent l'EN
                "max_words": 3, "max_chars": 18, "size": 92, "stroke": 8, "font": "Montserrat-Black.ttf",
                "fallback_x_max": 1080},         // limite droite de la zone de secours (protège un filigrane)
   "protect":  ["tiktok", "@"],                  // textes OCR à ne JAMAIS effacer (filigrane du créateur)
@@ -361,7 +362,7 @@ if __name__ == "__main__":
             if c0 <= t < c1:
                 if text not in cap_imgs:
                     cap_imgs[text] = caption(text, CC["size"], CC["stroke"], CC["font"], scale=ow / 1080)
-                ci = cap_imgs[text]; y = min(max(last_y, CC["band"][0]), CC["band"][1]) * sc
+                ci = cap_imgs[text]; y = (CC["default_y"] if CC.get("fixed") else min(max(last_y, CC["band"][0]), CC["band"][1])) * sc
                 img.alpha_composite(ci, ((ow - ci.width) // 2, int(y - ci.height / 2)))
                 if k in EMO:  # pop-in: 0.6 -> 1.12 -> 1.0 over 0.25 s, then still
                     u = (t - c0) / 0.25
