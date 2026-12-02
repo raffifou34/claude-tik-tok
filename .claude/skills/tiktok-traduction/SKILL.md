@@ -151,6 +151,10 @@ sous-titres EN>}` et pas de clé `emojis`. Demander (ou reprendre la dernière p
 - Rythme voix : `[fast-paced]` sur l'exposition, puis `[calm]` / `[slowly]` à partir de l'émotion (demande utilisateur) ;
   dans ce cas ne retirer que le silence mort (`resserrer_pauses.py $D 0.35 -60`).
 
+- `2b_effacer_temporel.py` (EXPÉRIMENTAL, non validé) : reprend le vrai décor des images voisines au lieu de
+  l'inpainting ; lent (~20–30 min sur 1 200 images) et efficace seulement quand le sous-titre EN se déplace.
+  L'utilisateur préfère publier vite : le proposer, ne pas l'imposer.
+
 ### Emojis dans les sous-titres (sur demande)
 `config.json` → `"emojis": [["mot", "😔"], …]` dans l'ordre du script, `"emoji_size": 150`. Chaque emoji s'affiche
 **au-dessus** du bloc de sous-titre qui contient ce mot (même ponctuation que `words_fr.json`, ex. `"seul."`), avec
