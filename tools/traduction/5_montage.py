@@ -127,11 +127,14 @@ def erase_captions(f, s):
     ch = np.median([b[3] - b[1] for b in bx])
     for c in range(1, n_):
         x, y, w, h, a = st_[c]
-        if (a > 0.35 * ch * ch and a > 0.55 * w * h) or (w > 1.5 * ch and h < 0.15 * ch): mask[lab_ == c] = 0  # + thin lines
+        if (a > 0.35 * ch * ch and a > 0.55 * w * h) or (w > 1.5 * ch and h < 0.35 * ch): mask[lab_ == c] = 0  # + thin lines
     for it in cfg.get("erase", []):  # manual zones: {"frames": [a, b], "roi": [x0, y0, x1, y1]} (letters OCR missed)
         if it["frames"][0] <= s <= it["frames"][1]:
             x0_, ya_, x1_, yb_ = it["roi"]; ya_, yb_ = max(ya_ - y0, 0), max(yb_ - y0, 0)
             mask[ya_:yb_, x0_:x1_] = white[ya_:yb_, x0_:x1_]
+    if CC.get("near_black"):  # letters = white hugging a near-black outline; lamps / paper only have grey edges
+        nb = (roi.max(2) < CC["near_black"]).astype(np.uint8) * 255
+        mask &= cv2.dilate(nb, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (odd(12 * K),) * 2))
     if CC.get("outline"):  # low-res sources: the caption's dark outline is blurred wide, erase it too
         k = odd(CC["outline"] * K); box = np.zeros_like(mask)
         for b in bx:

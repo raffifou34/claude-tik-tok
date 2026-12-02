@@ -141,6 +141,8 @@ sous-titres EN>}` et pas de clé `emojis`. Demander (ou reprendre la dernière p
 - `"outline": 9` (caption) : efface aussi le contour sombre flou des lettres sur les sources 576 px.
 - Les grandes formes blanches pleines (horloge, feuille) et les fines lignes blanches (séparation d'écran partagé)
   traversées par un sous-titre sont gardées automatiquement.
+- `"near_black": 70` (caption) : n'efface que le blanc collé au contour quasi noir des lettres ; les néons,
+  lampes et feuilles (contours gris) traversés par un sous-titre restent intacts.
 - `"pad_x": 30` (caption) : élargit les boîtes OCR (l'OCR rate souvent un petit premier mot : « a promise »).
 - `"erase": [{"frames": [a, b], "roi": [x0, y0, x1, y1]}]` : zone à effacer en plus quand une lettre touche
   un objet blanc (bougie) et reste visible. Vérifier les écrans partagés à l'aperçu.
