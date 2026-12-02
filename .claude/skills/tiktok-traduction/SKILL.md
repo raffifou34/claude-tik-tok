@@ -147,7 +147,11 @@ sous-titres EN>}` et pas de clé `emojis`. Demander (ou reprendre la dernière p
 - `"erase": [{"frames": [a, b], "roi": [x0, y0, x1, y1]}]` : zone à effacer en plus quand une lettre touche
   un objet blanc (bougie) et reste visible. Vérifier les écrans partagés à l'aperçu.
 - **Ne pas mettre « @ » dans `protect`** s'il n'y a pas de filigrane : l'OCR lit parfois « @On the » et toute la
-  zone du sous-titre devient intouchable pendant ±45 images.
+  zone du sous-titre devient intouchable pendant ±45 images. Même piège avec un mot du décor qui est AUSSI dit dans
+  les sous-titres (« warning », « reckless ») : vérifier `ocr.json` (hauteur des boîtes) et utiliser des entrées
+  précises (« reckless driving ») ou exactes sensibles à la casse : `"=WARNING"`, `"=Reckless"`.
+- Les textes des `buttons` (« NAME HIM ») sont exclus d'office des sous-titres (sinon leur petite hauteur fausse la
+  règle des formes pleines et des lettres du vrai sous-titre ne sont pas effacées).
 - Rythme voix : `[fast-paced]` sur l'exposition, puis `[calm]` / `[slowly]` à partir de l'émotion (demande utilisateur) ;
   dans ce cas ne retirer que le silence mort (`resserrer_pauses.py $D 0.35 -60`).
 
