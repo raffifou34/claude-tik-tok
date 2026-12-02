@@ -6,11 +6,11 @@
   ],
   "default_y": 670,
   "fixed": true,
-  "outline": 9
+  "outline": 9,
+  "pad_x": 30
  },
  "protect": [
   "tiktok",
-  "@",
   "cardiac",
   "ward",
   "registered",
@@ -20,5 +20,19 @@
   "family",
   "signature",
   "not"
+ ],
+ "erase": [
+  {
+   "frames": [
+    905,
+    935
+   ],
+   "roi": [
+    150,
+    445,
+    195,
+    500
+   ]
+  }
  ]
 }

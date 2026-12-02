@@ -15,6 +15,7 @@ config.json (toutes les clés sont optionnelles ; coordonnées en pixels source)
                "fixed": true,                   // sous-titres FR toujours à default_y (immobiles), sinon suivent l'EN
                "max_words": 3, "max_chars": 18, "size": 92, "stroke": 8, "font": "Montserrat-Black.ttf",
                "fallback_x_max": 1080},         // limite droite de la zone de secours (protège un filigrane)
+  "erase":    [{"frames": [910, 930], "roi": [150, 450, 195, 495]}],  // zones à effacer en plus (lettre ratée par l'OCR)
   "protect":  ["tiktok", "@"],                  // textes OCR à ne JAMAIS effacer (filigrane du créateur)
   "bubbles":  [{"frames": [141, 175], "roi": [x0, y0, x1, y1], "text": "JAMAIS EN EHPAD"}],
   "titles":   {"start_frame": 970, "region": [x0, y0, x1, y1],
@@ -117,20 +118,27 @@ def erase_captions(f, s):
     y0 = int(max(min(b[1] for b in bx) - 60 * K, 0)); y1 = int(min(max(b[3] for b in bx) + 60 * K, H))
     roi = f[y0:y1]
     white = ((roi.min(2) > 200) & (roi.max(2).astype(int) - roi.min(2) < 40)).astype(np.uint8) * 255
-    mask = np.zeros_like(white); p = int(14 * K)
+    mask = np.zeros_like(white); p = int(14 * K); px = p + CC.get("pad_x", 0)  # pad_x: OCR often drops a short first word ("a")
     for b in bx:
-        xa, xb = int(max(b[0] - p, 0)), int(min(b[2] + p, W)); ya, yb = int(max(b[1] - p - y0, 0)), int(min(b[3] + p - y0, y1 - y0))
+        xa, xb = int(max(b[0] - px, 0)), int(min(b[2] + px, W)); ya, yb = int(max(b[1] - p - y0, 0)), int(min(b[3] + p - y0, y1 - y0))
         mask[ya:yb, xa:xb] = white[ya:yb, xa:xb]
     # big solid white shapes crossed by the caption (clock face, paper) are scenery, not letters: keep them
     n_, lab_, st_, _ = cv2.connectedComponentsWithStats(mask)
     ch = np.median([b[3] - b[1] for b in bx])
     for c in range(1, n_):
         x, y, w, h, a = st_[c]
-        if a > 0.35 * ch * ch and a > 0.55 * w * h: mask[lab_ == c] = 0
+        if (a > 0.35 * ch * ch and a > 0.55 * w * h) or (w > 1.5 * ch and h < 0.15 * ch): mask[lab_ == c] = 0  # + thin lines
+    for it in cfg.get("erase", []):  # manual zones: {"frames": [a, b], "roi": [x0, y0, x1, y1]} (letters OCR missed)
+        if it["frames"][0] <= s <= it["frames"][1]:
+            x0_, ya_, x1_, yb_ = it["roi"]; ya_, yb_ = max(ya_ - y0, 0), max(yb_ - y0, 0)
+            mask[ya_:yb_, x0_:x1_] = white[ya_:yb_, x0_:x1_]
     if CC.get("outline"):  # low-res sources: the caption's dark outline is blurred wide, erase it too
         k = odd(CC["outline"] * K); box = np.zeros_like(mask)
         for b in bx:
-            box[int(max(b[1] - p - y0, 0)):int(min(b[3] + p - y0, y1 - y0)), int(max(b[0] - p, 0)):int(min(b[2] + p, W))] = 255
+            box[int(max(b[1] - p - y0, 0)):int(min(b[3] + p - y0, y1 - y0)), int(max(b[0] - px, 0)):int(min(b[2] + px, W))] = 255
+        for it in cfg.get("erase", []):
+            if it["frames"][0] <= s <= it["frames"][1]:
+                x0_, ya_, x1_, yb_ = it["roi"]; box[max(ya_ - y0, 0):max(yb_ - y0, 0), x0_:x1_] = 255
         mask = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))) & box
     if fallback:  # only white strokes hugging a dark outline
         mask &= cv2.dilate((roi.max(2) < 60).astype(np.uint8) * 255, np.ones((odd(7 * K),) * 2, np.uint8))
