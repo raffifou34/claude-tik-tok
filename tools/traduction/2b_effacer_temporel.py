@@ -39,7 +39,7 @@ for s in range(N):
         M[s] = cv2.dilate(full, np.ones((5, 5), np.uint8)); FALLBACK[s] = f
 print(f"{sum(m is not None for m in M)} images avec sous-titre à effacer")
 
-SC = 0.5
+SC = 0.25
 small = [cv2.cvtColor(cv2.resize(f, None, fx=SC, fy=SC, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY) for f in F]
 def free(t):  # pixels usable in frame t (not covered by a caption)
     return np.ones((H, W), np.uint8) * 255 if M[t] is None else 255 - M[t]
@@ -53,7 +53,7 @@ def warp_to(s, t):
                      interpolation=cv2.INTER_NEAREST)
     try:
         _, w = cv2.findTransformECC(small[s], small[t], w, cv2.MOTION_AFFINE,
-                                    (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 60, 1e-4), msk, 3)
+                                    (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 30, 1e-4), msk, 1)
         w = w.copy(); w[:, 2] /= SC
     except cv2.error:
         w = None
@@ -73,18 +73,22 @@ for s in range(N):
         ring = cv2.bitwise_and(ring, free(s))
         todo.append((comp, ring))
     done = [False] * len(todo)
-    for d in range(1, 46):
+    for d in range(1, 31):
         if all(done): break
         for t in (s - d, s + d):
             if t < 0 or t >= N or all(done): continue
             w = None
             for i, (comp, ring) in enumerate(todo):
                 if done[i]: continue
-                if w is None:
-                    w = warp_to(s, t)
-                    if w is None: break
-                    wf = cv2.warpAffine(F[t], w, (W, H), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT)
-                    wfree = cv2.warpAffine(free(t), w, (W, H), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP, borderValue=0)
+                if w is None:  # static camera first (no alignment needed), else ECC affine
+                    still = np.abs(small[s].astype(int) - small[t].astype(int))[cv2.resize(cv2.bitwise_and(free(s), free(t)), small[s].shape[::-1], interpolation=cv2.INTER_NEAREST) > 0].mean() < 2.5
+                    if still:
+                        w = np.eye(2, 3, dtype=np.float32); wf = F[t]; wfree = free(t)
+                    else:
+                        w = warp_to(s, t)
+                        if w is None: break
+                        wf = cv2.warpAffine(F[t], w, (W, H), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT)
+                        wfree = cv2.warpAffine(free(t), w, (W, H), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP, borderValue=0)
                 if (wfree[comp > 0] < 128).mean() > 0.002: continue  # still covered by a caption in frame t
                 rp = ring > 0
                 if rp.sum() < 20: continue
@@ -93,7 +97,7 @@ for s in range(N):
                 res[comp > 0] = wf[comp > 0]; done[i] = True
     n_tmp += sum(done); n_inp += len(done) - sum(done)
     out.append(res)
-    if s % 100 == 0: print(f"image {s}/{N} : {n_tmp} taches remplies par le décor voisin, {n_inp} par inpainting", flush=True)
+    if s % 50 == 0: print(f"image {s}/{N} : {n_tmp} taches remplies par le décor voisin, {n_inp} par inpainting", flush=True)
 
 print(f"total : {n_tmp} taches remplies par le décor réel, {n_inp} en inpainting classique")
 enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS),
