@@ -1,0 +1,13 @@
+00    0.00-  3.98  You just found a wallet on the last train home, and there's 800 pounds in cash inside.
+01    4.36-  5.50  Nobody saw you pick it up.
+02    6.00- 11.42  800 is exactly what you owe in rent, and your landlord says, if he doesn't have it by Friday, you're out.
+03   11.88- 13.64  Your daughter has already started packing her toys.
+04   14.28- 15.98  There's a driving license in the wallet, too.
+05   16.68- 19.38  The owner lives up on the hill in a mansion behind big iron gates.
+06   20.24- 23.80  He'd probably never even missed it, so you walk up there just to see.
+07   24.40- 26.16  A take to his gates is a bailiff's notice.
+08   26.52- 28.40  He's about to lose his house, just like you.
+09   28.86- 30.32  That cash might be all he has left.
+10   31.06- 32.82  If you keep it, your daughter keeps her home.
+11   33.18- 34.76  If you give it back, you might keep his.
+12   35.38- 38.94  So, standing at his gate tonight, do you post it through, or take it home?

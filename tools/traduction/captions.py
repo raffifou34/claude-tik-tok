@@ -19,7 +19,7 @@ def get_font(name, size):
 
 def caption(text, size=92, stroke=8, font="Montserrat-Black.ttf", scale=1.0):
     size, stroke = int(size * scale), max(int(round(stroke * scale)), 1)
-    f = get_font(font, size); words = text.split(); gap = int(size * 0.26)
+    f = get_font(font, size); words = [w for w in text.split(" ") if w]; gap = int(size * 0.26)
     widths = [f.getlength(w) for w in words]; tw = int(sum(widths) + gap * (len(words) - 1))
     asc, desc = f.getmetrics(); pad = int(40 * scale) + stroke
     layer = Image.new("RGBA", (tw + pad * 2, asc + desc + pad * 2), (0, 0, 0, 0))

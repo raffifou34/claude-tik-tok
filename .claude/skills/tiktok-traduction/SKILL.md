@@ -123,7 +123,18 @@ de générer la voix lui-même (texte de `script_fr.txt` d'un bloc) et d'envoyer
 - une prise site de ~50 s pour une source de 35 s donne un ralenti moyen ~1,45× : acceptable ; au-delà,
   suggérer à l'utilisateur la vitesse 1,05–1,1 dans les réglages du site.
 
-### Emojis dans les sous-titres (demandé par l'utilisateur, à faire par défaut)
+### Sous-titres fixes, sans emojis (préférence du 2 déc. : vidéo « portefeuille »)
+L'utilisateur a demandé des sous-titres **immobiles** et **sans emojis** : `"caption": {"fixed": true, "default_y": <y des
+sous-titres EN>}` et pas de clé `emojis`. Demander (ou reprendre la dernière préférence) à chaque nouvelle vidéo.
+- Ponctuation française (« toi ? », « prévenu : ») : collée au mot précédent par une espace insécable, jamais seule.
+- Un bloc de sous-titre se termine aussi après « : » et « ; ».
+- Si l'EN garde sa dernière phrase jusqu'à la fin, la dernière FR reste aussi affichée jusqu'à la fin (sinon on
+  voit la tache d'effacement).
+- OCR : un sous-titre qui « perd » son premier mot (« it home? » → « home? ») garde la boîte la plus large.
+- Plaque : `"en"` peut être une liste de lectures OCR (« £800 » est lu E800, {800, 2800) ; une plaque
+  disparaît 4 images après sa dernière lecture OCR. Montants : convertir en € à l'image comme dans la voix.
+
+### Emojis dans les sous-titres (sur demande)
 `config.json` → `"emojis": [["mot", "😔"], …]` dans l'ordre du script, `"emoji_size": 150`. Chaque emoji s'affiche
 **au-dessus** du bloc de sous-titre qui contient ce mot (même ponctuation que `words_fr.json`, ex. `"seul."`), avec
 un petit « pop » de 0,25 s. En mettre sur ~1 bloc sur 2 : mots concrets (👴 82 ans, 💸 crédit, 💼 travail,

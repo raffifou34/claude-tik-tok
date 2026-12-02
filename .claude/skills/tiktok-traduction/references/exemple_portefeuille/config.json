@@ -1,0 +1,5 @@
+{
+ "caption": {"band": [1200, 1300], "default_y": 1250, "fixed": true},
+ "protect": ["tiktok", "@"],
+ "plaques": {"from_frame": 170, "items": [{"en": ["E800", "{800", "2800", "£800"], "fr": "800 €"}]}
+}

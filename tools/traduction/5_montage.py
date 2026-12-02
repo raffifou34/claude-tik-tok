@@ -44,12 +44,22 @@ ocr = {int(k): v for k, v in json.load(open(f"{D}/ocr.json")).items()}
 en_words = json.load(open(f"{D}/words.json"))
 vmap = json.load(open(f"{D}/timemap_frames.json"))
 fr_words = json.load(open(f"{D}/words_fr.json"))
+_fw = []  # French spacing: "toi ?" / "prévenu :" — glue lone punctuation to the previous word (non-breaking space)
+for w in fr_words:
+    if _fw and not any(c.isalnum() for c in w[2]): _fw[-1] = [_fw[-1][0], w[1], _fw[-1][2] + "\u00a0" + w[2]]
+    else: _fw.append(list(w))
+fr_words = _fw
 
 # ---------------------------------------------------------------- English captions
 def protected(b): return any(p in b[4].lower() for p in PROTECT)
 def is_cap(b):
     return CC["band"][0] <= (b[1] + b[3]) / 2 <= CC["band"][1] and b[3] - b[1] >= 0.026 * H and not protected(b)
 cap_boxes = {k: [b for b in v if is_cap(b)] for k, v in ocr.items()}
+# OCR sometimes drops the first word of a caption that stays on screen ("it home?" -> "home?"): keep the wider box
+for k in sorted(cap_boxes):
+    prev = cap_boxes.get(k - 3, [])
+    cap_boxes[k] = [next((p for p in prev if p[4].endswith(b[4]) and p[2] - p[0] > b[2] - b[0] and p[0] <= b[2] and b[0] <= p[2]), b)
+                    for b in cap_boxes[k]]
 wm_boxes = {k: [b for b in v if protected(b)] for k, v in ocr.items()}
 def en_visible(t): return any(a - 0.05 <= t <= b + 0.6 for a, b, _ in en_words)
 
@@ -256,11 +266,12 @@ def titles(f, s):
 # ---------------------------------------------------------------- small moving signs (tracked from OCR)
 PC = cfg.get("plaques")
 def make_track(word, start):
-    pts = sorted((k, b) for k, v in ocr.items() for b in v if b[4].upper() == word.upper() and k >= start)
+    words = [w.upper() for w in (word if isinstance(word, list) else [word])]  # OCR spelling variants (£800 -> E800, {800)
+    pts = sorted((k, b) for k, v in ocr.items() for b in v if b[4].upper() in words and k >= start)
     if not pts: return lambda s: None
     ks = np.array([k for k, _ in pts], float); bs = np.array([b[:4] for _, b in pts], float)
     def box(s):
-        if s < start: return None
+        if s < start or s > ks[-1] + 4: return None  # sign gone (OCR reads 1 frame in 3)
         if s <= ks[0]:  # entering the frame: extrapolate backwards with the first measured velocity
             if len(ks) < 2: return bs[0]
             k2 = min(2, len(ks) - 1); return bs[0] + (bs[k2] - bs[0]) / (ks[k2] - ks[0]) * (s - ks[0])
@@ -312,7 +323,7 @@ def chunks(words, maxw, maxc):
     for w in words:
         if cur and len(" ".join(x[2] for x in cur + [w])) > maxc: out.append(cur); cur = []
         cur.append(w)
-        if len(cur) >= maxw or w[2][-1:] in ".,?!…»": out.append(cur); cur = []
+        if len(cur) >= maxw or w[2][-1:] in ".,?!…»:;": out.append(cur); cur = []
     if cur: out.append(cur)
     res = []
     for i, c in enumerate(out):
@@ -349,6 +360,7 @@ if __name__ == "__main__":
                             "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "15", "-tune", "animation",
                             "-pix_fmt", "yuv420p", f"{D}/video_fr_silent.mp4"], stdin=subprocess.PIPE)
     cache, cap_imgs, last_y = {}, {}, CC["default_y"]
+    if any(cap_boxes.get(k) for k in range(NSRC - 10, NSRC)): CAPS[-1] = (CAPS[-1][0], len(vmap) / FPS + 1, CAPS[-1][2])  # EN shows its last caption to the end: so do we
     shots = []
     for j, v in enumerate(vmap):
         if PEEK and j not in PEEK: continue
