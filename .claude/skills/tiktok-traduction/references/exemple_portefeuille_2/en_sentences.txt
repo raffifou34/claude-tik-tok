@@ -1,0 +1,15 @@
+00    0.00-  4.10  The police just arrested a woman for stealing 800 pounds, but you're the one who took it.
+01    4.52-  7.20  Two nights ago, you found a wallet on the last train home.
+02    7.68- 10.12  The cash inside was exactly what you owed in rent.
+03   10.64- 12.98  So you kept it, and your daughter kept her home.
+04   13.92- 15.94  Then you dropped the empty wallet in a station bin.
+05   16.68- 18.92  The next morning, the station cleaner found it.
+06   19.48- 20.44  She did what you didn't.
+07   20.74- 22.18  She took it straight back to its owner.
+08   23.06- 25.78  But his cash was gone, so he called the police on her.
+09   26.54- 31.58  She swears it was empty when she found it, but she left prison three weeks ago, so nobody believes her.
+10   32.02- 34.06  She only took that job to get her little boy back.
+11   34.74- 37.26  If she's charged tonight, she could go straight back inside.
+12   38.26- 40.36  Stay quiet, and that boy loses his mom again.
+13   40.80- 43.48  Own up, and your daughter could lose the only parent she's got.
+14   44.02- 48.04  So, standing outside that police station tonight, do you walk in, or walk away?

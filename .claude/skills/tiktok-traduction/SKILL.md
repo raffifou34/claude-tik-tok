@@ -41,7 +41,7 @@ Travailler dans un dossier du scratchpad, ex. `D=$SCRATCH/trad_<nom>`. Les rendu
 | 3a | écrire `$D/script_fr.txt` | **exactement une ligne par ligne de `en_sentences.txt`** |
 | 3b | générer la voix ElevenLabs → `$D/voice_fr_raw.mp3` | voir §3 |
 | 3c | `python3 -I tools/traduction/3_caler_voix.py $D --continu` | alignement ≥ 95 % ; colonne « ralenti » idéalement ≤ 1,5 |
-| 4 | `python3 -I tools/traduction/4_lisser_ralenti.py $D [2.0]` | « décalage max » ≤ 0,30 s |
+| 4 | `python3 -I tools/traduction/4_lisser_ralenti.py $D [2.0] [1.1]` | « décalage max » ≤ 0,30 s ; voix FR `[fast-paced]` plus rapide que l'EN → `1.2 1.3` (image accélérée jusqu'à ×1,3) |
 | 5a | écrire `$D/config.json` (après lecture de `ocr.json`) | voir §4 |
 | 5b | `python3 -I tools/traduction/5_montage.py $D 150,520,975,1061` | **mode test** → `$D/test.png` ; itérer jusqu'à ce que ce soit propre |
 | 5c | `nohup python3 -I tools/traduction/5_montage.py $D &` | ~10–15 min en 1080p |
@@ -149,7 +149,8 @@ sous-titres EN>}` et pas de clé `emojis`. Demander (ou reprendre la dernière p
 - **Ne pas mettre « @ » dans `protect`** s'il n'y a pas de filigrane : l'OCR lit parfois « @On the » et toute la
   zone du sous-titre devient intouchable pendant ±45 images. Même piège avec un mot du décor qui est AUSSI dit dans
   les sous-titres (« warning », « reckless ») : vérifier `ocr.json` (hauteur des boîtes) et utiliser des entrées
-  précises (« reckless driving ») ou exactes sensibles à la casse : `"=WARNING"`, `"=Reckless"`.
+  précises (« reckless driving ») ou sensibles à la casse : `"=WARNING"` (texte exact), `"^PRISO"` (sous-chaîne) —
+  utile quand le document dit « PRISON RECORD » et le sous-titre « left prison » au même moment.
 - Les textes des `buttons` (« NAME HIM ») sont exclus d'office des sous-titres (sinon leur petite hauteur fausse la
   règle des formes pleines et des lettres du vrai sous-titre ne sont pas effacées).
 - Rythme voix : `[fast-paced]` sur l'exposition, puis `[calm]` / `[slowly]` à partir de l'émotion (demande utilisateur) ;

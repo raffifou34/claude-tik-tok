@@ -38,7 +38,7 @@ K = W / 1080  # every pixel size below is tuned for 1080 px wide sources
 cfg = json.load(open(f"{D}/config.json")) if os.path.exists(f"{D}/config.json") else {}
 CC = {"band": [0.55 * H, 0.85 * H], "default_y": 0.695 * H, "max_words": 3, "max_chars": 18, "size": 92,
       "stroke": 8, "font": "Montserrat-Black.ttf", "fallback_x_max": W, **cfg.get("caption", {})}
-PROTECT = [p if p.startswith("=") else p.lower() for p in cfg.get("protect", [])]  # "=Text": exact, case-sensitive
+PROTECT = [p if p[:1] in "=^" else p.lower() for p in cfg.get("protect", [])]  # "=Text" exact / "^Text" substring, case-sensitive
 TITLE_FONT = "Montserrat-Black.ttf"
 odd = lambda x: max(int(x) | 1, 3)
 
@@ -53,7 +53,7 @@ for w in fr_words:
 fr_words = _fw
 
 # ---------------------------------------------------------------- English captions
-def protected(b): return any(b[4].strip() == p[1:] if p.startswith("=") else p in b[4].lower() for p in PROTECT)
+def protected(b): return any(b[4].strip() == p[1:] if p[0] == "=" else p[1:] in b[4] if p[0] == "^" else p in b[4].lower() for p in PROTECT)
 _BTN = {t for it in cfg.get("buttons", {}).get("items", []) for t in ([it["en"]] if isinstance(it["en"], str) else it["en"])}
 def is_cap(b):  # button labels are drawn scenery handled by buttons(), never captions
     return (CC["band"][0] <= (b[1] + b[3]) / 2 <= CC["band"][1] and b[3] - b[1] >= 0.026 * H and not protected(b)
