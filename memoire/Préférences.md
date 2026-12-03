@@ -1,0 +1,10 @@
+# Préférences (mises à jour 2026-12-03)
+
+- Voix générée **par l'utilisateur** sur le site ElevenLabs : modèle **v4**, voix « Justin Doré – Documentary Narrator ».
+  Il envoie le MP3, on ne touche pas l'audio (`--voix-brute`, seul un gain linéaire).
+- Rythme : `[fast-paced]` au début, `[calm]` à partir de l'émotion, `[slowly]` sur la question finale.
+- Sous-titres **fixes** (pas animés), **sans emojis**.
+- Qualité d'image importante, mais il préfère publier vite plutôt que viser la perfection.
+- Montants convertis en euros (800 £ → 800 €).
+- Workflow traduction : vidéo → script FR pour ElevenLabs → il envoie le MP3 → montage → vidéo.
+- Voir aussi [[Stratégie]].
