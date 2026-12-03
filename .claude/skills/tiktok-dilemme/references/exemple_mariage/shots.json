@@ -1,0 +1,87 @@
+{
+ "language": "fr",
+ "caption_y": 0.62,
+ "crossfade": 0.35,
+ "music_volume": 0.35,
+ "tail": 2.0,
+ "shots": [
+  {
+   "image": "01_parking_baiser.png",
+   "move": "push_in_fast"
+  },
+  {
+   "image": "02_parking_choc.png",
+   "move": "push_in",
+   "at_word": 19
+  },
+  {
+   "image": "03_couple_photo.png",
+   "move": "pan_right",
+   "at_word": 35
+  },
+  {
+   "image": "04_robe_souvenir.png",
+   "move": "push_in",
+   "at_word": 41
+  },
+  {
+   "image": "05_soeur_sourire.png",
+   "move": "push_in",
+   "at_word": 55,
+   "focus": [
+    0.5,
+    0.35
+   ]
+  },
+  {
+   "image": "06_pere_malade.png",
+   "move": "push_in",
+   "at_word": 64
+  },
+  {
+   "image": "07_pere_costume.png",
+   "move": "tilt_up",
+   "at_word": 74
+  },
+  {
+   "image": "08_fiance_pluie.png",
+   "move": "push_in",
+   "at_word": 84
+  },
+  {
+   "image": "09_fiance_supplie.png",
+   "move": "push_in",
+   "at_word": 94,
+   "focus": [
+    0.5,
+    0.35
+   ]
+  },
+  {
+   "image": "10_mariage_gache.png",
+   "move": "pan_left",
+   "at_word": 104,
+   "desaturate": 0.6
+  },
+  {
+   "image": "11_pere_seul.png",
+   "move": "push_in",
+   "at_word": 116
+  },
+  {
+   "image": "12_autel_mensonge.png",
+   "move": "push_in",
+   "at_word": 123
+  },
+  {
+   "image": "13_couloir_porte.png",
+   "move": "push_in",
+   "at_word": 136
+  },
+  {
+   "image": "14_main_porte.png",
+   "move": "push_in",
+   "at_word": 145
+  }
+ ]
+}
