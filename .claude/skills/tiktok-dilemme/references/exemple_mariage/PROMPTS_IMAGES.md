@@ -1,11 +1,13 @@
 # « Le mariage » — dilemme 100 % original (prompts finalisés 2026-12-03, style 2D plat)
 
-## Texte ElevenLabs (à coller d'un bloc, voix Justin Doré, v4) — inchangé
+## Texte ElevenLabs (à coller d'un bloc, voix Justin Doré, v4) — transition adoucie 2026-12-03
 
 ```
-[fast-paced] Ta petite sœur se marie demain, et ce soir, tu viens de voir son fiancé embrasser une autre femme. C'était sur le parking du restaurant, à la fin de son enterrement de vie de garçon. Ils sont ensemble depuis six ans. Elle a choisi sa robe il y a un an, et elle t'a dit : « Ce sera le plus beau jour de ma vie. »
+[fast-paced] Ta petite sœur se marie demain, et ce soir, tu viens de voir son fiancé embrasser une autre femme. Sur le parking du restaurant, à la fin de son enterrement de vie de garçon. Ils sont ensemble depuis six ans. Elle a choisi sa robe il y a un an, et elle t'a dit : « Ce sera le plus beau jour de ma vie. »
 
-[calm] Votre père est malade. Les médecins lui donnent trois mois. Il s'accroche juste pour une chose : la conduire jusqu'à l'autel. Puis le fiancé te rattrape sous la pluie, en larmes. « C'était une erreur. Je l'aime. Ne lui gâche pas ça. » Si tu parles, tu brises le plus beau jour de ta sœur, et le dernier bonheur de ton père. Si tu te tais, elle épouse demain un homme qui lui ment déjà.
+[slowing down, softer] Mais ce jour-là, ce n'est pas seulement le sien.
+
+[calm] Parce que votre père est malade. Les médecins lui donnent trois mois. Il s'accroche juste pour une chose : la conduire jusqu'à l'autel. Puis le fiancé te rattrape sous la pluie, en larmes. « C'était une erreur. Je l'aime. Ne lui gâche pas ça. » Si tu parles, tu brises le plus beau jour de ta sœur, et le dernier bonheur de ton père. Si tu te tais, elle épouse demain un homme qui lui ment déjà.
 
 [slowly] Alors, ce soir, devant la porte de sa chambre... tu frappes, ou tu repars ?
 ```
