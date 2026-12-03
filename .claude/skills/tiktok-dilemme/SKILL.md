@@ -1,6 +1,6 @@
 ---
 name: tiktok-dilemme
-description: Écrire et produire une vidéo TikTok verticale de ~45 s au format « dilemme moral en 2e personne » (animation cartoon 3D, voix off calme, sous-titres 2 mots, question finale binaire). À utiliser dès que l'utilisateur envoie une histoire ou un thème à transformer en vidéo dans ce style.
+description: Écrire et produire une vidéo TikTok verticale de ~45 s au format « dilemme moral en 2e personne » (animation cartoon 2D plate, voix off calme, sous-titres 2 mots, question finale binaire). À utiliser dès que l'utilisateur envoie une histoire ou un thème à transformer en vidéo dans ce style.
 ---
 
 # Skill : TikTok « Dilemme moral » (style analysé sur 3 vidéos de référence)
@@ -52,8 +52,8 @@ Tout est écrit **à la 2e personne (« tu »)** : le spectateur EST le personna
 ## 3. Direction artistique
 
 ### Style graphique
-- **Cartoon 3D « toon-shading »** : environnements 3D simples (low-poly propre), éclairage cinématographique doux, personnages au rendu 2D cel-shadé avec contours noirs épais.
-- **Personnages** : grosse tête ronde, grands yeux blancs ronds avec petite pupille noire, sourcils expressifs, petit nez, bouche simple ; corps courts. Émotions lisibles (inquiet, triste, sourire tendre).
+- **Cartoon 2D vectoriel plat** (PAS de 3D, vérifié 2026-12-03 sur les vidéos publiées) : aplats de couleur, ombrage doux simple, fins contours sombres, décors vectoriels détaillés, palette un peu désaturée.
+- **Personnages** : grosse tête ronde, grands yeux blancs ronds à pupille noire, sourcils épais, petit nez rond, oreilles visibles, petites taches de rousseur sur les joues, bouche simple ; corps courts (~3 têtes). Émotions lisibles (inquiet, triste, sourire tendre).
 - **Héros récurrent (« toi »)** : homme, cheveux bruns en épis, **sweat à capuche violet**, jean, baskets rouges. Le garder identique dans toutes les vidéos = identité de la chaîne.
 - **Palettes par ambiance** : nuit/pluie violet-bleu avec lumières de fenêtres jaunes ; couchers de soleil chauds pour les souvenirs heureux ; gris-bleu froid pour l'hôpital ; intérieurs bois orangé pour la maison.
 - **Effets** : pluie, halos de lampadaires, lune, vignettage léger permanent.
@@ -91,9 +91,9 @@ Tout est écrit **à la 2e personne (« tu »)** : le spectateur EST le personna
 
 ### Prompt-type image
 ```
-3D cartoon animation still, vertical 9:16, toon-shaded characters with thick black outlines,
-big round head, large round white eyes with small black pupils, simple expressive face,
-clean low-poly 3D environment, soft cinematic lighting, [AMBIANCE: rainy purple night with
+2D flat vector cartoon illustration, TikTok explainer-animation style, vertical 9:16, NOT 3D,
+clean thin dark outlines, flat colors with soft simple shading, large round head, big round white
+eyes with black dot pupils, thick eyebrows, visible ears, tiny cheek freckles, detailed flat vector background, [AMBIANCE: rainy purple night with
 warm yellow window lights | warm golden sunset | cold blue-grey hospital fluorescent light],
 [SCÈNE], [PERSONNAGE: young man with spiky brown hair, purple hoodie, blue jeans, red sneakers],
 [EXPRESSION], no text, no watermark

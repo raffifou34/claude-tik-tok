@@ -7,4 +7,5 @@
 - Qualité d'image importante, mais il préfère publier vite plutôt que viser la perfection.
 - Montants convertis en euros (800 £ → 800 €).
 - Workflow traduction : vidéo → script FR pour ElevenLabs → il envoie le MP3 → montage → vidéo.
+- **Style d'image : 2D vectoriel plat** comme ses vidéos publiées, pas de 3D (2026-12-03, la planche 3D ne lui allait pas).
 - Voir aussi [[Stratégie]].
