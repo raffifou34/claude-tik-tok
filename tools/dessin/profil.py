@@ -34,10 +34,11 @@ def head_profil(c, expr, P):
     blink = P.get('blink', 0); mo = P.get('mouth', 0); look = P.get('look', 0)
     s = ''
     if hs == 'queue':
-        s += f'<path d="M-40 50 Q-90 110 -60 190 Q-40 140 -30 80Z" {_st(h)}/>'
+        s += f'<g transform="rotate({P.get("sway", 0):.1f} -40 50)"><path d="M-40 50 Q-90 110 -60 190 Q-40 140 -30 80Z" {_st(h)}/></g>'
     s += f'<ellipse cx="2" cy="66" rx="57" ry="56" {_st(sk)}/>'
     s += f'<path d="M54 74 Q68 84 56 92" {_st(sk, 3)}/>'  # nez
     s += f'<ellipse cx="-16" cy="76" rx="10" ry="13" {_st(sk)}/><path d="M-13 70 Q-20 76 -13 84" fill="none" stroke="{SKIN_SH}" stroke-width="3"/>'  # oreille
+    s += f'<ellipse cx="28" cy="94" rx="12" ry="7" fill="#f08a8a" opacity=".28"/>'
     for dx, dy in ((0, 0), (7, 4), (-5, 6)):
         s += f'<circle cx="{26+dx}" cy="{90+dy}" r="1.7" fill="#c9805e" opacity=".7"/>'
     # oeil
@@ -78,7 +79,8 @@ def perso_profil(name, x, y, scale=1.0, expr='neutre', facing=1, pose=None, **ov
     tf, ta = P.get('thigh_f', 0), P.get('knee_f', 0)
     tb, tbk = P.get('thigh_b', 0), P.get('knee_b', 0)
     af, ab = P.get('arm_f', (6, 12)), P.get('arm_b', (-6, 12))
-    s = f'<g transform="translate({x:.1f} {y + P.get("bob", 0)*scale:.1f}) scale({scale*facing:.4f} {scale:.4f})">'
+    s = f'<ellipse cx="{x:.1f}" cy="{y + 342*scale:.1f}" rx="{70*scale:.1f}" ry="{13*scale:.1f}" fill="#000" opacity=".22"/>'
+    s += f'<g transform="translate({x:.1f} {y + P.get("bob", 0)*scale:.1f}) scale({scale*facing:.4f} {scale:.4f})">'
     # membres arrière (plus sombres)
     s += _limb(-4, 236, tb, tbk, 50, 52, 30, _dark(lg), _dark(sh), 0, foot=True)
     s += _limb(-2, 140, ab[0], ab[1], 52, 50, 22, _dark(t), _dark(c['skin'], .9), 12)

@@ -21,7 +21,7 @@ CAST = {
 }
 
 def eyes(expr, look=0, P=None):
-    P = P or {}; blink = P.get('blink', 0); mo = P.get('mouth', 0); ly = P.get('lookY', 0)
+    P = P or {}; blink = P.get('blink', 0); mo = P.get('mouth', 0); ly = P.get('lookY', 0); bw = P.get('brow', 0)
     """renvoie le SVG des yeux/sourcils/bouche selon l'expression"""
     pupil_dy = {'coupable': 2, 'triste': 4, 'choc': 0, 'neutre': 1, 'sourire': 1, 'colere': 1, 'pleure': 4}.get(expr, 1)
     ry = 21 if expr == 'choc' else 19
@@ -37,6 +37,7 @@ def eyes(expr, look=0, P=None):
             s += f'<circle cx="{x + look:.1f}" cy="{68 + pupil_dy + ly:.1f}" r="{min(pr, ery*0.6):.1f}" fill="{OL}"/>'
             s += f'<circle cx="{x + 2 + look:.1f}" cy="{65 + pupil_dy + ly:.1f}" r="1.8" fill="#fff"/>'
         # sourcils
+        s += f'<g transform="translate(0 {-bw:.1f})">'
         if expr in ('triste', 'pleure'):
             s += f'<path d="M{x-11*sx} 38 Q{x} 37 {x+12*sx} 47" fill="none" stroke="{OL}" stroke-width="5.5" stroke-linecap="round"/>'
         elif expr == 'colere':
@@ -45,6 +46,7 @@ def eyes(expr, look=0, P=None):
             s += f'<path d="M{x-12*sx} 36 Q{x} 28 {x+12*sx} 35" fill="none" stroke="{OL}" stroke-width="5.5" stroke-linecap="round"/>'
         else:
             s += f'<path d="M{x-12*sx} 42 Q{x} 36 {x+12*sx} 41" fill="none" stroke="{OL}" stroke-width="5.5" stroke-linecap="round"/>'
+        s += '</g>'
     mouth = {'triste': 'M-9 104 Q0 97 9 104', 'pleure': 'M-10 105 Q0 96 10 105',
              'sourire': 'M-12 99 Q0 112 12 99', 'joie': 'M-14 98 Q0 116 14 98', 'neutre': 'M-7 102 Q0 104 7 102',
              'colere': 'M-9 104 Q0 99 9 104', 'coupable': 'M-10 101 Q0 106 10 100'}
@@ -70,8 +72,9 @@ def head(c, expr='neutre', back=False, look=0, P=None):
         s += f'<path d="M-40 20 Q-90 160 -70 300 L70 300 Q90 160 40 20Z" fill="#ffffff" fill-opacity=".55" stroke="#c9d1da" stroke-width="2"/>'
     # cheveux arrière (queue de cheval)
     if c['hair_style'] == 'queue':
-        s += f'<path d="M-50 60 Q-70 140 -40 190 Q-20 150 -30 90Z" {_st(c["hair"])}/>'
-        s += f'<path d="M40 50 Q75 120 55 175 Q35 130 35 80Z" {_st(c["hair"])}/>'
+        sw = (P or {}).get('sway', 0)
+        s += f'<g transform="rotate({sw:.1f} -40 60)"><path d="M-50 60 Q-70 140 -40 190 Q-20 150 -30 90Z" {_st(c["hair"])}/></g>'
+        s += f'<g transform="rotate({sw:.1f} 40 50)"><path d="M40 50 Q75 120 55 175 Q35 130 35 80Z" {_st(c["hair"])}/></g>'
     s += f'<ellipse cx="0" cy="66" rx="58" ry="56" {_st(sk)}/>'
     if back:
         s += f'<path d="M-58 70 Q-62 4 0 4 Q62 4 58 70 Q40 110 0 112 Q-40 110 -58 70Z" {_st(c["hair"])}/>'
@@ -80,14 +83,18 @@ def head(c, expr='neutre', back=False, look=0, P=None):
     for sx in (-1, 1):
         for dx, dy in ((0, 0), (7, 4), (-6, 5)):
             s += f'<circle cx="{38*sx+dx}" cy="{90+dy}" r="1.7" fill="#c9805e" opacity=".7"/>'
+    for sx in (-1, 1):
+        s += f'<ellipse cx="{36*sx}" cy="94" rx="12" ry="7" fill="#f08a8a" opacity=".28"/>'
     s += eyes(expr, look, P)
     s += f'<ellipse cx="0" cy="86" rx="5.5" ry="4.5" fill="{SKIN_SH}"/>'
     hs = c['hair_style']; h = c['hair']
     if hs == 'frange':
         s += f'<path d="M-60 62 Q-66 4 2 2 Q66 2 60 58 Q52 36 36 30 Q20 44 -6 36 Q-20 46 -34 34 Q-50 40 -60 62Z" {_st(h)}/>'
         s += f'<path d="M-4 4 q10 -14 22 -10" fill="none" stroke="{OL}" stroke-width="3" stroke-linecap="round"/>'
+        s += '<path d="M-40 22 Q-10 8 24 14" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="7" stroke-linecap="round"/>'
     elif hs == 'queue':
         s += f'<path d="M-62 78 Q-70 2 0 2 Q70 2 62 78 Q56 40 30 24 Q0 40 -34 26 Q-56 40 -62 78Z" {_st(h)}/>'
+        s += '<path d="M-36 16 Q0 4 30 12" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="7" stroke-linecap="round"/>'
     elif hs == 'court':
         s += f'<path d="M-58 56 Q-60 6 0 6 Q60 6 58 56 Q52 30 0 26 Q-52 30 -58 56Z" {_st(h)}/>'
     elif hs == 'degarni':
@@ -195,6 +202,7 @@ def perso(name, x, y, scale=1.0, expr='neutre', back=False, arms='bas', flip=Fal
     fx = -1 if flip else 1
     sq = P.get('squash', 1)
     hd = P.get('head', 0)
-    return (f'<g transform="translate({x} {y + P.get("bob", 0)*scale:.1f}) scale({scale*fx} {scale*sq:.4f})">'
+    sh = '' if P.get('noshadow') or over.get('noshadow') else f'<ellipse cx="{x}" cy="{y + 342*scale:.1f}" rx="{78*scale:.1f}" ry="{14*scale:.1f}" fill="#000" opacity=".22"/>'
+    return (sh + f'<g transform="translate({x} {y + P.get("bob", 0)*scale:.1f}) scale({scale*fx} {scale*sq:.4f})">'
             + body(c, back, arms, P)
             + f'<g transform="rotate({hd:.2f} 0 122)">' + head(c, expr, back, look, P) + '</g></g>')

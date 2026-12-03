@@ -23,7 +23,8 @@ def tears(t, x, y, z):
 
 def scene_pluie(u):
     vt = 24.5 + u
-    s = PARKING
+    import fonds as F
+    s = F.parking(u, lamp_x=880, cars=((-80, 1010, '#4a3a2a', 1.1),))
     # toi : marche vers la gauche puis s'arrête et se retourne
     hx = keys(u, [(0, 760.0), (1.9, 470.0)])
     if u < 2.0:
@@ -64,6 +65,8 @@ def hallway(u, glow=1.0):
     s += f'<circle cx="880" cy="980" r="16" {st("#e0b34a",3)}/><rect x="545" y="1376" width="370" height="12" fill="#ffd77a" opacity="{0.7+0.3*glow:.2f}"/>'
     s += f'<ellipse cx="730" cy="1440" rx="360" ry="120" fill="url(#glow)" opacity="{glow:.2f}"/>'
     s += f'<circle cx="330" cy="690" r="10" {st("#c9c9c9",3)}/><path d="M330 700 L330 740 M300 760 Q330 730 360 760" fill="none" stroke="{OL}" stroke-width="4"/>'
+    import fonds as F
+    s += F.hallway_extra(u)
     sway = 2 * math.sin(u * 1.3)
     s += f'<g transform="rotate({sway:.2f} 330 700)"><path d="M262 760 L398 760 L420 1210 L240 1210Z" fill="#dfe7ef" fill-opacity=".85" stroke="{OL}" stroke-width="3.5"/>'
     s += '<path d="M300 780 Q330 830 360 780 L372 880 Q420 1100 410 1190 L250 1190 Q240 1100 288 880Z" fill="#fff" stroke="#9aa3ad" stroke-width="3"/></g>'

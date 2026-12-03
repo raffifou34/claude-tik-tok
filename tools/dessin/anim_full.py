@@ -4,9 +4,11 @@ import sys, os, math, json, subprocess, wave
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from anim import *
 from perso import perso, OL
+from decor import candle, chandelier
 from profil import perso_profil, walk_pose
 import scenes as S
-import anim_mariage as AM   # scène de pluie + couloir (essai validé)
+import anim_mariage as AM
+import fonds as F   # scène de pluie + couloir (essai validé)
 
 P = AM.P
 VOICE = AM.VOICE
@@ -30,7 +32,7 @@ PARK1 = S.parking_bg() + S.lamp(770, 1180, 560) + S.car(640, 1010, '#3a4466', 1.
 RAIN = AM.RAIN
 def s_baiser(T):
     u = T
-    s = PARK1
+    s = F.parking(T)
     sway = 2.5 * math.sin(u * 2.2)
     s += f'<g transform="rotate({sway:.2f} 690 1180)">'
     s += perso('fiance', 700, 700, 1.3, pose=dict(head=6 + 2*math.sin(u*2), blink=1.0, arm_l=(18, 30), arm_r=(18, 30)))
@@ -52,7 +54,7 @@ CHOC_BG = ('<rect x="-400" width="1880" height="1920" fill="url(#night)"/><rect 
 def s_choc(T):
     u = T - 4.0
     neon = 0.55 + 0.45 * (math.sin(u * 20) > -0.7)
-    s = CHOC_BG + f'<ellipse cx="300" cy="420" rx="420" ry="300" fill="url(#glowpink)" opacity="{neon:.2f}"/>'
+    s = F.wall_choc(u) + f'<ellipse cx="300" cy="420" rx="420" ry="300" fill="url(#glowpink)" opacity="{neon:.2f}"/>'
     s += f'<path d="M120 300 Q200 220 280 300 T440 300 M150 420 L420 420" fill="none" stroke="#ff7ac4" stroke-width="16" stroke-linecap="round" opacity="{0.4+0.6*neon:.2f}"/>'
     for k, (x, c) in enumerate(((820, '#ffd23f'), (900, '#4ad0ff'), (970, '#ff5a7a'))):
         bx = x + 10 + 8 * math.sin(u * 1.5 + k)
@@ -66,11 +68,12 @@ def s_choc(T):
 # ---------------------------------------------------------------- 3. bulle de souvenir : la plage (7.4 - 9.4)
 def beach(u):
     s = '<rect width="1080" height="1920" fill="url(#sunset)"/><circle cx="560" cy="900" r="170" fill="#fff3c4" opacity=".9"/>'
-    s += f'<rect y="960" width="1080" height="260" fill="#4aa0c8"/>'
+    s += f'<rect y="960" width="1080" height="260" fill="#4aa0c8"/>' 
     for k in range(5):
         x = (k * 240 + u * 60) % 1300 - 100
         s += f'<path d="M{x:.0f} {1000+k*40} q30 -14 60 0" stroke="#e9f6ff" stroke-width="5" fill="none"/>'
     s += '<rect y="1220" width="1080" height="700" fill="#f1d39a"/>'
+    s += F.beach_extra(u)
     laugh = 0.5 + 0.5 * math.sin(u * 9)
     s += perso('soeur', 400, 720, 2.1, expr='sourire', look=6, pose=dict(mouth=0.35*laugh, head=4*math.sin(u*4), arm_r=(14, 8), blink=blink(u, .3)))
     s += perso('fiance', 680, 710, 2.1, expr='sourire', look=-6, pose=dict(mouth=0.3*(1-laugh), head=-3*math.sin(u*4+1), arm_l=(14, 8), blink=blink(u, 1.1)))
@@ -105,7 +108,7 @@ def sparkles(u, cx, cy, n=14):
     return s
 def s_boutique(T):
     u = T - 9.2
-    s = SHOP
+    s = F.shop(u)
     # la sœur entre de profil, s'arrête devant la robe, se tourne, mains sur le cœur
     if u < 1.5:
         x = keys(u, [(0, -150.0), (1.4, 330.0)])
@@ -130,8 +133,7 @@ def s_boutique(T):
 # ---------------------------------------------------------------- 5. hôpital + calendrier (17.3 - 20.9)
 def s_hopital(T):
     u = T - 17.3
-    s = '<rect x="-300" width="1680" height="1920" fill="url(#hosp)"/><rect x="-300" y="1400" width="1680" height="520" fill="#d9dee3"/>'
-    s += f'<rect x="560" y="300" width="400" height="520" {st("#8fb3d9",6)}/><path d="M760 300 L760 820" stroke="{OL}" stroke-width="5"/>'
+    s = F.hospital(u)
     # perfusion
     s += f'<path d="M140 380 L140 1400 M100 1400 L180 1400" stroke="#888" stroke-width="10"/><rect x="110" y="380" width="60" height="100" rx="10" fill="#cfe8ff" stroke="{OL}" stroke-width="3"/>'
     d = (u * 1.4) % 1
@@ -158,8 +160,7 @@ def s_hopital(T):
 # ---------------------------------------------------------------- 6. miroir (20.8 - 23.1) puis l'allée (23.0 - 24.7)
 def s_miroir(T):
     u = T - 20.8
-    s = '<rect x="-300" width="1680" height="1920" fill="#e0b98a"/><rect x="-300" y="1460" width="1680" height="460" fill="#a7744c"/>'
-    s += '<ellipse cx="220" cy="560" rx="300" ry="300" fill="url(#glow)" opacity=".7"/><path d="M170 520 L270 520 L250 440 L190 440Z" fill="#ffe7a8" stroke="#2b2320" stroke-width="3"/>'
+    s = F.bedroom_mirror(u)
     s += f'<rect x="560" y="360" width="440" height="1180" rx="20" {st("#8a5a3c",8)}/><rect x="590" y="390" width="380" height="1120" fill="#bcd3e0"/>'
     tie = 0.5 + 0.5 * math.sin(u * 5)
     pz = dict(arm_r=(25, 160 + 10 * tie), arm_l=(25, 160 - 10 * tie), blink=blink(u, .6), head=2*math.sin(u*1.5))
@@ -177,12 +178,13 @@ CHURCH = ('<rect x="-1500" width="4000" height="1920" fill="#f3ead8"/><rect x="-
           + ''.join(f'<circle cx="{x+(d%2)*30-15}" cy="{1180+d*30}" r="24" fill="#fff" stroke="#c9d1da" stroke-width="3"/>' for x in range(-1300, 2400, 520) for d in range(4)))
 def s_allee(T):
     u = T - 23.0
-    s = CHURCH
+    s = F.church(u)
     x = 200 + u * 150
     pzp = walk_pose(u * 4.5, amp=0.7); pzp['arm_f'] = (40, 50)
     pzs = walk_pose(u * 4.5 + 0.2, amp=0.6); pzs['arm_b'] = (30, 60)
     s += perso_profil('pere', x, 820, 2.0, expr='sourire', facing=1, pose=pzp, top='#2e3140', top_sh='#23252f', legs='#2e3140', suit=True)
     s += perso_profil('soeur', x + 190, 830, 2.0, expr='sourire', facing=1, pose=pzs, top='#ffffff', top_sh='#e6ebf0', legs='#ffffff', shoes='#ffffff')
+    s += F.pews_front(x - 900, x + 1200, 1800, u)
     return camera(s, x + 120, 1000, 1.05) + '<rect width="1080" height="1920" fill="#fff6d8" opacity=".12"/>'
 
 # ---------------------------------------------------------------- 7. pluie (essai validé) 24.5 - 30.3
@@ -191,8 +193,7 @@ def s_pluie(T): return AM.scene_pluie(T - 24.5)
 # ---------------------------------------------------------------- 8. si tu parles : la sœur (30.2 - 33.3), le père (33.2 - 35.3) en gris
 def s_soeur_gris(T):
     u = T - 30.2
-    s = '<rect x="-300" width="1680" height="1920" fill="#c9b7c9"/><rect x="-300" y="1380" width="1680" height="540" fill="#9a7f8f"/>'
-    s += f'<rect x="80" y="300" width="380" height="520" {st("#e9e2ef",6)}/><path d="M270 300 L270 820" stroke="{OL}" stroke-width="5"/>'
+    s = F.bedroom_soeur(u)
     s += S.bed(560, 1080, 560, '#f2d6e0')
     sob = abs(math.sin(u * 5)) * seg(u, 0.6, 1.0)
     s += perso('soeur', 470, 780, 2.2, expr='pleure', dress=True, dress_long=True, top='#ffffff', top_sh='#e6ebf0', legs='#ffffff',
@@ -207,7 +208,7 @@ def s_soeur_gris(T):
 
 def s_pere_gris(T):
     u = T - 33.2
-    s = '<rect x="-300" width="1680" height="1920" fill="#b9a68f"/><rect x="-300" y="1400" width="1680" height="520" fill="#7d6450"/>'
+    s = F.bedroom_pere(u)
     s += f'<rect x="620" y="260" width="400" height="1160" {st("#8a5a3c",6)}/><circle cx="650" cy="840" r="12" fill="#e0b34a"/>'
     s += f'<path d="M820 330 L820 380 M760 400 Q820 360 880 400" fill="none" stroke="{OL}" stroke-width="5"/>'
     s += f'<path d="M740 400 L900 400 L920 1000 L720 1000Z" {st("#2e3140")}/><path d="M800 400 L820 520 L840 400" fill="#f4f4f4" stroke="{OL}" stroke-width="3"/>'
@@ -225,6 +226,8 @@ def s_autel(T):
     for x in (120, 960):
         for d in range(5): s += f'<circle cx="{x + (d%2)*30-15}" cy="{1080+d*36}" r="26" fill="#fff" stroke="#c9d1da" stroke-width="3"/>'
         s += f'<rect x="{x-12}" y="1260" width="24" height="200" fill="#c9a76a"/>'
+        s += candle(x - 70, 1440, u + x, 130) + candle(x + 70, 1440, u + x + 1, 100)
+    s += chandelier(540, 60, u)
     for k in range(18):  # pétales
         y = (k * 137 + u * 120) % 1900; x = (k * 263) % 1080 + 30 * math.sin(u * 1.5 + k)
         s += f'<ellipse cx="{x:.0f}" cy="{y:.0f}" rx="9" ry="5" fill="#ffd1dc" transform="rotate({k*40+u*90:.0f} {x:.0f} {y:.0f})"/>'
@@ -233,6 +236,7 @@ def s_autel(T):
                pose=dict(blink=blink(u, .3), head=4*math.sin(u*1.4), arm_r=(24, 0), arm_l=(14, 4), bob=1.2*math.sin(u*2)))
     s += perso('fiance', 720, 790, 2.0, expr='coupable' if guilty > .5 else 'sourire', look=lerp(-10, 14, guilty),
                pose=dict(blink=blink(u, 1.1), head=lerp(2, -5, guilty), arm_l=(24, 0), arm_r=(14, 4), lookY=lerp(0, 3, guilty)))
+    s += F.pews_front(-300, 1400, 1700, u)
     cx, cy, z = keys(T, [(35.1, (540.0, 1000.0, 1.0)), (36.9, (560.0, 980.0, 1.08)), (37.6, (720.0, 940.0, 1.7)), (39.6, (720.0, 930.0, 1.8))])
     return camera(s, cx, cy, z)
 
@@ -291,8 +295,8 @@ def build_sfx():
     SFX.append((45.4, 'grince', 0.25))
 
 # niveau crête de chaque effet (la voix culmine vers 0,63) ; multiplié par le gain de l'événement
-SFX_LEVEL = dict(pas=.5, talon=.35, pas_mouille=.4, pas_bois=.6, toc=.6, bip=.25, page=.35, bulle=.4, scintille=.45,
-                 choc=.55, chute_tel=.5, agrippe=.45, tissu=.4, grince=.3)
+SFX_LEVEL = dict(pas=.22, talon=.16, pas_mouille=.18, pas_bois=.28, toc=.42, bip=.12, page=.2, bulle=.2, scintille=.22,
+                 choc=.32, chute_tel=.28, agrippe=.22, tissu=.2, grince=.15)
 
 def synth(out_wav, dur):
     import numpy as np
@@ -327,7 +331,7 @@ def synth(out_wav, dur):
         x = lib[kind](); x = x / (np.max(np.abs(x)) + 1e-9)
         add(t, x, g * SFX_LEVEL.get(kind, 0.3))
     # ambiances : pluie (0-7.6 et 24.6-30.35), boutique calme, hôpital
-    rain = lp(noise(dur), .35) - lp(noise(dur), .02); rain = rain / np.sqrt(np.mean(rain ** 2)) * 0.02
+    rain = lp(noise(dur), .35) - lp(noise(dur), .02); rain = rain / np.sqrt(np.mean(rain ** 2)) * 0.0055
     tt = np.arange(n) / sr
     def win(a, b, f=.4): return np.clip(np.minimum((tt - a) / f, (b - tt) / f), 0, 1)
     mix += rain * (win(0, 7.6) + 1.2 * win(24.6, 30.35))

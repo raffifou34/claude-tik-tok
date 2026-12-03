@@ -9,3 +9,8 @@
 - 2026-12-03 : vidéo montée (48 s, 1080×1920) : 14 plans dessinés en code, voix Justin Doré v4 envoyée par lui (script avec phrase de liaison « Mais ce jour-là… »), musique piano générée en code (`tools/musique_piano.py`). Livrée, en attente de publication et de stats.
 - Whisper indisponible (Hugging Face bloqué) → `tools/aligner.py` (pauses + noyaux syllabiques) pour caler mots et plans.
 - 2026-12-03 : version zooms refusée (« je veux une vraie animation ») → animation 2D articulée en code (`tools/dessin/anim_full.py` : face + profil, marche, clignements, bouche sur la voix, caméra continue). Essai 2 scènes validé. Effets sonores synthétisés, **pas de musique** (il l'ajoute dans TikTok). Version complète livrée : `mariage_anime.mp4` (48 s).
+
+## 2026-12-03 — version animée 2
+- Retour RAFF sur v1 : pluie trop forte, effets bien mais attention au volume, animation à rendre plus détaillée/réaliste.
+- v2 : pluie ÷6 (0.0055), effets ~15 dB sous la voix, voix à -14 LUFS (limiteur), décors détaillés (`tools/dessin/fonds.py` + `decor.py`), ombres au sol, sourcils, cheveux qui bougent.
+- Livrée : `mariage_anime_v2.mp4` dans les fichiers du projet.
