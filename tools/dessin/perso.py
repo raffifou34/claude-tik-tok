@@ -20,7 +20,8 @@ CAST = {
                 shoes='#4a3426', skin='#f0c4a4', glasses=True, cane=True, old=True),
 }
 
-def eyes(expr, look=0):
+def eyes(expr, look=0, P=None):
+    P = P or {}; blink = P.get('blink', 0); mo = P.get('mouth', 0); ly = P.get('lookY', 0)
     """renvoie le SVG des yeux/sourcils/bouche selon l'expression"""
     pupil_dy = {'coupable': 2, 'triste': 4, 'choc': 0, 'neutre': 1, 'sourire': 1, 'colere': 1, 'pleure': 4}.get(expr, 1)
     ry = 21 if expr == 'choc' else 19
@@ -28,9 +29,13 @@ def eyes(expr, look=0):
     s = ''
     for sx in (-1, 1):
         x = 23 * sx
-        s += f'<ellipse cx="{x}" cy="66" rx="16" ry="{ry}" {_st("#fff", 2.6)}/>'
-        s += f'<circle cx="{x + look}" cy="{68 + pupil_dy}" r="{pr}" fill="{OL}"/>'
-        s += f'<circle cx="{x + 2 + look}" cy="{65 + pupil_dy}" r="1.8" fill="#fff"/>'
+        if blink > 0.8:
+            s += f'<path d="M{x-15} 68 Q{x} 76 {x+15} 68" fill="none" stroke="{OL}" stroke-width="3.5" stroke-linecap="round"/>'
+        else:
+            ery = ry * (1 - blink)
+            s += f'<ellipse cx="{x}" cy="{66 + (ry-ery)*0.6:.1f}" rx="16" ry="{ery:.1f}" {_st("#fff", 2.6)}/>'
+            s += f'<circle cx="{x + look:.1f}" cy="{68 + pupil_dy + ly:.1f}" r="{min(pr, ery*0.6):.1f}" fill="{OL}"/>'
+            s += f'<circle cx="{x + 2 + look:.1f}" cy="{65 + pupil_dy + ly:.1f}" r="1.8" fill="#fff"/>'
         # sourcils
         if expr in ('triste', 'pleure'):
             s += f'<path d="M{x-11*sx} 38 Q{x} 37 {x+12*sx} 47" fill="none" stroke="{OL}" stroke-width="5.5" stroke-linecap="round"/>'
@@ -43,7 +48,10 @@ def eyes(expr, look=0):
     mouth = {'triste': 'M-9 104 Q0 97 9 104', 'pleure': 'M-10 105 Q0 96 10 105',
              'sourire': 'M-12 99 Q0 112 12 99', 'joie': 'M-14 98 Q0 116 14 98', 'neutre': 'M-7 102 Q0 104 7 102',
              'colere': 'M-9 104 Q0 99 9 104', 'coupable': 'M-10 101 Q0 106 10 100'}
-    if expr == 'choc':
+    if mo > 0.06:
+        s += f'<ellipse cx="0" cy="{103 + mo*3:.1f}" rx="{7 + mo*3:.1f}" ry="{2 + mo*9:.1f}" {_st("#6b2f2f", 2.4)}/>'
+        if mo > 0.4: s += f'<ellipse cx="0" cy="{105 + mo*8:.1f}" rx="{4 + mo*2:.1f}" ry="{1 + mo*2:.1f}" fill="#d9706f"/>'
+    elif expr == 'choc':
         s += f'<ellipse cx="0" cy="104" rx="6" ry="8" {_st("#6b2f2f", 2.4)}/>'
     else:
         s += f'<path d="{mouth.get(expr, mouth["neutre"])}" fill="none" stroke="{OL}" stroke-width="3.2" stroke-linecap="round"/>'
@@ -52,7 +60,7 @@ def eyes(expr, look=0):
             s += f'<path d="M{23*sx+8*sx} 84 q{3*sx} 10 0 18 q-{4*sx} -6 0 -18z" fill="#8fd0ff" stroke="#4a9bd1" stroke-width="1.5"/>'
     return s
 
-def head(c, expr='neutre', back=False, look=0):
+def head(c, expr='neutre', back=False, look=0, P=None):
     sk = c['skin']
     s = ''
     # oreilles
@@ -72,7 +80,7 @@ def head(c, expr='neutre', back=False, look=0):
     for sx in (-1, 1):
         for dx, dy in ((0, 0), (7, 4), (-6, 5)):
             s += f'<circle cx="{38*sx+dx}" cy="{90+dy}" r="1.7" fill="#c9805e" opacity=".7"/>'
-    s += eyes(expr, look)
+    s += eyes(expr, look, P)
     s += f'<ellipse cx="0" cy="86" rx="5.5" ry="4.5" fill="{SKIN_SH}"/>'
     hs = c['hair_style']; h = c['hair']
     if hs == 'frange':
@@ -89,7 +97,7 @@ def head(c, expr='neutre', back=False, look=0):
         s += f'<path d="M-55 74 Q-52 122 0 124 Q52 122 55 74 Q46 104 26 110 Q0 116 -26 110 Q-46 104 -55 74Z" {_st(h, 2.4)}/>'
         s += f'<path d="M-15 97 Q0 91 15 97 Q8 100 0 98 Q-8 100 -15 97Z" fill="{h}"/>'
         s += f'<path d="M-8 106 Q0 109 8 106" fill="none" stroke="#fff" stroke-width="0" />'
-    if c.get('beard'):
+    if c.get('beard') and not (P or {}).get('mouth', 0) > 0.06:
         s += f'<path d="M-8 104 Q0 108 8 104" fill="none" stroke="#c98b74" stroke-width="3.5" stroke-linecap="round"/>'
     if c.get('glasses'):
         for sx in (-1, 1):
@@ -99,7 +107,8 @@ def head(c, expr='neutre', back=False, look=0):
         s += f'<path d="M-30 30 q10 -4 20 0 M10 28 q10 -4 20 0" fill="none" stroke="{SKIN_SH}" stroke-width="2.5"/>'
     return s
 
-def body(c, back=False, arms='bas'):
+def body(c, back=False, arms='bas', P=None):
+    P = P or {}
     t, ts, lg = c['top'], c['top_sh'], c['legs']
     s = ''
     # jambes
@@ -112,9 +121,12 @@ def body(c, back=False, arms='bas'):
                 s += f'<path d="M{8*sx} 326 Q{8*sx} 342 {36*sx} 342 Q{40*sx} 330 {30*sx} 326Z" {_st(c["shoes"])}/>'
         s += f'<path d="M-46 200 Q-70 {bot-40} -78 {bot} Q0 {bot+14} 78 {bot} Q70 {bot-40} 46 200Z" {_st(c["legs"])}/>'
     for sx in ((-1, 1) if not c.get('dress') else ()):
+        lift = P.get('leg_l' if sx < 0 else 'leg_r', 0)
+        s += f'<g transform="translate(0 {-lift:.1f})">'
         s += f'<path d="M{6*sx} 232 L{40*sx} 232 L{38*sx} 318 L{10*sx} 318Z" {_st(lg)}/>'
         s += f'<path d="M{6*sx} 312 Q{6*sx} 340 {(26+18)*sx} 340 Q{(46+10)*sx} 340 {44*sx} 318 L{36*sx} 310Z" {_st(c["shoes"])}/>'
         s += f'<path d="M{12*sx} 335 L{48*sx} 335" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'
+        s += '</g>'
     # torse
     s += f'<path d="M-46 128 Q-54 130 -52 160 L-46 244 Q0 252 46 244 L52 160 Q54 130 46 128 Q0 118 -46 128Z" {_st(t)}/>'
     s += f'<path d="M20 132 Q40 190 42 244 Q46 244 46 244 L52 160 Q54 130 46 128Z" fill="{ts}" opacity=".6"/>'
@@ -138,7 +150,19 @@ def body(c, back=False, arms='bas'):
         for y in (160, 190, 220):
             s += f'<circle cx="0" cy="{y}" r="3" fill="{OL}"/>'
     # bras
-    for sx in (-1, 1):
+    if arms == 'rig':
+        import math
+        for sx in (-1, 1):
+            a, e = P.get('arm_l' if sx < 0 else 'arm_r', (12, 0))
+            x0, y0 = 46 * sx, 138
+            x1 = x0 + sx * 54 * math.sin(math.radians(a)); y1 = y0 + 54 * math.cos(math.radians(a))
+            x2 = x1 + sx * 50 * math.sin(math.radians(a + e)); y2 = y1 + 50 * math.cos(math.radians(a + e))
+            d = f'M{x0:.1f} {y0:.1f} L{x1:.1f} {y1:.1f} L{x2:.1f} {y2:.1f}'
+            s += f'<path d="{d}" fill="none" stroke="{OL}" stroke-width="29" stroke-linecap="round" stroke-linejoin="round"/>'
+            s += f'<path d="{d}" fill="none" stroke="{t}" stroke-width="22.5" stroke-linecap="round" stroke-linejoin="round"/>'
+            s += f'<circle cx="{x2 + sx*6*math.sin(math.radians(a+e)):.1f}" cy="{y2 + 6*math.cos(math.radians(a+e)):.1f}" r="12.5" {_st(c["skin"])}/>'
+        arms = 'none'
+    for sx in ((-1, 1) if arms != 'none' else ()):
         if arms == 'coeur':
             s += f'<path d="M{44*sx} 134 Q{64*sx} 170 {40*sx} 186 L{10*sx} 178 L{14*sx} 164 L{36*sx} 166 Q{40*sx} 156 {40*sx} 150Z" {_st(t)}/>'
             s += f'<circle cx="{10*sx}" cy="170" r="12" {_st(c["skin"])}/>'
@@ -162,8 +186,15 @@ def body(c, back=False, arms='bas'):
         s += f'<path d="M58 228 Q58 212 72 214" fill="none" stroke="#7a4b2a" stroke-width="8" stroke-linecap="round"/>'
     return s
 
-def perso(name, x, y, scale=1.0, expr='neutre', back=False, arms='bas', flip=False, look=0, **over):
+def perso(name, x, y, scale=1.0, expr='neutre', back=False, arms='bas', flip=False, look=0, pose=None, **over):
+    """pose (animation) : head (deg), bob (px), blink, mouth (0-1), lookY, arm_l/arm_r (épaule, coude en deg),
+    leg_l/leg_r (levée en px), squash (étirement vertical)"""
     c = dict(CAST[name]); c.update(over)
+    P = pose or {}
+    if pose is not None and arms == 'bas': arms = 'rig'
     fx = -1 if flip else 1
-    return (f'<g transform="translate({x} {y}) scale({scale*fx} {scale})">'
-            + body(c, back, arms) + head(c, expr, back, look) + '</g>')
+    sq = P.get('squash', 1)
+    hd = P.get('head', 0)
+    return (f'<g transform="translate({x} {y + P.get("bob", 0)*scale:.1f}) scale({scale*fx} {scale*sq:.4f})">'
+            + body(c, back, arms, P)
+            + f'<g transform="rotate({hd:.2f} 0 122)">' + head(c, expr, back, look, P) + '</g></g>')
