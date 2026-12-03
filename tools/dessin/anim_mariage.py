@@ -3,7 +3,7 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from anim import *
 from perso import perso, OL
-from profil import perso_profil, walk_pose
+from profil import perso_profil, walk_pose, marche
 import scenes as S
 
 P = os.path.join(HERE, '..', '..', 'projects', 'mariage_original')
@@ -28,7 +28,7 @@ def scene_pluie(u):
     # toi : marche vers la gauche puis s'arrête et se retourne
     hx = keys(u, [(0, 760.0), (1.9, 470.0)])
     if u < 2.0:
-        s += perso_profil('heros', hx, 850, 2.0, expr='triste', facing=-1, pose=walk_pose(u * 7.5, amp=1 - seg(u, 1.6, 1.95)))
+        s += perso_profil('heros', hx, 850, 2.0, expr='triste', facing=-1, pose=marche(760 - hx, 2.0, amp=1 - seg(u, 1.75, 1.95)))
     else:
         s += perso('heros', hx, 850, 2.0, expr='colere', look=8,
                    pose=dict(blink=blink(u, .4), head=keys(u, [(2.0, -6.0), (2.3, 3.0), (2.6, 0.0)]),
@@ -37,7 +37,7 @@ def scene_pluie(u):
     fx = keys(u, [(0, 1350.0), (1.95, 700.0)])
     if u < 2.75:
         reach = seg(u, 1.3, 1.95)
-        pz = walk_pose(u * 11, amp=1.25 * (1 - seg(u, 1.8, 2.0)))
+        pz = marche(1350 - fx, 2.0, amp=1 - seg(u, 1.8, 2.0), run=True)
         pz['arm_f'] = (lerp(pz['arm_f'][0], 88, reach), lerp(18, -8, reach))
         pz['head'] = 4 * math.sin(u * 9) * seg(u, 2.0, 2.2)
         pz['blink'] = blink(u, 1.2)
@@ -77,7 +77,7 @@ def scene_porte(u):
     s = hallway(u, glow)
     hx = keys(u, [(0, -120.0), (2.5, 730.0)])
     if u < 2.6:
-        s += perso_profil('heros', hx, 830, 2.15, expr='triste', facing=1, pose=walk_pose(u * 6.5, amp=1 - seg(u, 2.2, 2.55)))
+        s += perso_profil('heros', hx, 830, 2.15, expr='triste', facing=1, pose=marche(hx + 120, 2.15, amp=1 - seg(u, 2.3, 2.55)))
     else:
         raise_ = seg(u, 4.05, 4.6)
         tremble = 3 * math.sin(u * 23) * seg(u, 4.6, 4.8) * (1 - seg(u, 6.6, 7.4))

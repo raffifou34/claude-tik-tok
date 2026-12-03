@@ -5,14 +5,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from anim import *
 from perso import perso, OL
 from decor import candle, chandelier
-from profil import perso_profil, walk_pose
+from profil import perso_profil, walk_pose, marche
 import scenes as S
 import anim_mariage as AM
 import fonds as F   # scène de pluie + couloir (essai validé)
 
 P = AM.P
 VOICE = AM.VOICE
-END = 48.06
+END = 50.0
 SFX = []   # (temps, type, gain)
 
 def st(f, sw=4): return f'fill="{f}" stroke="{OL}" stroke-width="{sw}" stroke-linejoin="round"'
@@ -112,7 +112,7 @@ def s_boutique(T):
     # la sœur entre de profil, s'arrête devant la robe, se tourne, mains sur le cœur
     if u < 1.5:
         x = keys(u, [(0, -150.0), (1.4, 330.0)])
-        s += perso_profil('soeur', x, 820, 2.0, expr='sourire', facing=1, pose=walk_pose(u * 6.5, amp=1 - seg(u, 1.1, 1.45)))
+        s += perso_profil('soeur', x, 820, 2.0, expr='sourire', facing=1, pose=marche(x + 150, 2.0, amp=1 - seg(u, 1.25, 1.45)))
     else:
         talk = VOICE.mouth(T) if 11.9 < T < 13.6 else 0
         hands = seg(u, 1.5, 1.9)
@@ -180,8 +180,8 @@ def s_allee(T):
     u = T - 23.0
     s = F.church(u)
     x = 200 + u * 150
-    pzp = walk_pose(u * 4.5, amp=0.7); pzp['arm_f'] = (40, 50)
-    pzs = walk_pose(u * 4.5 + 0.2, amp=0.6); pzs['arm_b'] = (30, 60)
+    pzp = marche(x, 2.0); pzp['arm_f'] = (40, 50)
+    pzs = marche(x + 70, 2.0); pzs['arm_b'] = (30, 60)
     s += perso_profil('pere', x, 820, 2.0, expr='sourire', facing=1, pose=pzp, top='#2e3140', top_sh='#23252f', legs='#2e3140', suit=True)
     s += perso_profil('soeur', x + 190, 830, 2.0, expr='sourire', facing=1, pose=pzs, top='#ffffff', top_sh='#e6ebf0', legs='#ffffff', shoes='#ffffff')
     s += F.pews_front(x - 900, x + 1200, 1800, u)
@@ -247,20 +247,51 @@ def s_porte(T):
     s = AM.hallway(u, glow)
     hx = keys(u, [(0, -120.0), (2.5, 730.0)])
     if u < 2.6:
-        s += perso_profil('heros', hx, 830, 2.15, expr='triste', facing=1, pose=walk_pose(u * 6.5, amp=1 - seg(u, 2.2, 2.55)))
-    else:
+        s += perso_profil('heros', hx, 830, 2.15, expr='triste', facing=1, pose=marche(hx + 120, 2.15, amp=1 - seg(u, 2.3, 2.55)))
+    elif T < 44.38:
         up = seg(T, 43.55, 43.85)                     # "tu frappes" : le poing monte
         knock = max(0.0, math.sin((T - 43.95) / 0.12 * math.pi)) if 43.95 < T < 44.07 else 0  # un seul petit coup
-        down = seg(T, 44.7, 45.3)                     # "ou tu repars" : la main redescend
         a = lerp(10, 150, up) - 12 * knock
-        a = lerp(a, 12, down)
-        s += perso('heros', 730, 830, 2.15, back=True,
-                   pose=dict(arm_r=(a, lerp(4, 40, up * (1 - down))), arm_l=(10, 4),
-                             head=keys(T, [(42.0, 0.0), (44.8, 0.0), (45.4, -9.0), (47.0, -9.0)]), bob=1.5 * math.sin(u * 2.4)))
+        a = lerp(a, 12, seg(T, 44.1, 44.3))
+        sq = 1 - 0.9 * seg(T, 44.18, 44.38)           # début du demi-tour
+        s += (f'<g transform="translate(730 0) scale({sq:.3f} 1) translate(-730 0)">'
+              + perso('heros', 730, 830, 2.15, back=True, pose=dict(arm_r=(a, lerp(4, 40, up)), arm_l=(10, 4), bob=1.5 * math.sin(u * 2.4))) + '</g>')
+    else:
+        # outro : il se retourne vers le spectateur et lui pose la question
+        sq = 0.1 + 0.9 * seg(T, 44.38, 44.6)
+        talk = VOICE.mouth(T) if 44.6 < T < 45.4 else 0
+        shrug = seg(T, 44.75, 45.1)
+        look = keys(T, [(45.6, 0.0), (46.2, -9.0), (47.3, -9.0), (47.9, 9.0), (49.0, 9.0), (49.5, 0.0)])
+        s += (f'<g transform="translate(730 0) scale({sq:.3f} 1) translate(-730 0)">'
+              + perso('heros', 730, 830, 2.15, expr='neutre', look=look,
+                      pose=dict(mouth=talk, blink=blink(u, .3, 2.3), brow=0.8 * shrug, head=keys(T, [(44.6, 0.0), (45.1, 6.0), (46.2, -4.0), (47.9, 4.0)]),
+                                arm_l=(lerp(10, 26, shrug), lerp(4, 95, shrug)), arm_r=(lerp(10, 26, shrug), lerp(4, 95, shrug)),
+                                bob=1.5 * math.sin(u * 2.4) - 3 * shrug * (1 - seg(T, 45.3, 45.8)))) + '</g>')
     s += '<rect x="-600" y="-400" width="2400" height="2400" fill="#1a1440" opacity=".18"/>'
-    cx, cy, z = keys(u, [(0, (540.0, 1000.0, 1.0)), (2.6, (680.0, 1020.0, 1.08)), (4.2, (760.0, 960.0, 1.3)), (8.6, (790.0, 900.0, 1.55))])
-    fade = seg(T, END - 0.8, END)
-    return '<rect width="1080" height="1920" fill="#2a2744"/>' + camera(s, cx, cy, z) + f'<rect width="1080" height="1920" fill="#000" opacity="{fade*0.6:.2f}"/>'
+    cx, cy, z = keys(u, [(0, (540.0, 1000.0, 1.0)), (2.6, (680.0, 1020.0, 1.08)), (4.2, (760.0, 960.0, 1.3)), (4.85, (750.0, 930.0, 1.4)),
+                         (5.2, (735.0, 1060.0, 1.25)), (10.5, (735.0, 1050.0, 1.32))])
+    return '<rect width="1080" height="1920" fill="#2a2744"/>' + camera(s, cx, cy, z) + choix(T)
+
+FONT_B64 = None
+def choix(T):
+    """deux cases au-dessus de sa tête : Tu toques / Tu repars"""
+    global FONT_B64
+    if T < 45.3: return ''
+    if FONT_B64 is None:
+        import base64
+        FONT_B64 = base64.b64encode(open(os.path.join(HERE, '..', '..', 'assets', 'fonts', 'Montserrat-ExtraBold.ttf'), 'rb').read()).decode()
+    s = f'<style>@font-face{{font-family:MX;src:url(data:font/ttf;base64,{FONT_B64})}}</style>'
+    for k, (txt, col, t0) in enumerate((('TU TOQUES', '#3fae5a', 45.3), ('TU REPARS', '#d9483b', 45.55))):
+        g = seg(T, t0, t0 + 0.28)
+        if g <= 0: continue
+        pop = g + 0.12 * math.sin(g * math.pi)            # petit rebond
+        x = 290 + k * 500; y = 520 + 6 * math.sin(T * 2.2 + k * 1.6)
+        hl = 0.5 + 0.5 * math.sin(T * 3 + k * math.pi)    # pulsation douce
+        s += (f'<g transform="translate({x:.0f} {y:.1f}) scale({pop:.3f})">'
+              f'<rect x="-215" y="-78" width="430" height="156" rx="34" fill="#000" opacity=".25" transform="translate(6 10)"/>'
+              f'<rect x="-215" y="-78" width="430" height="156" rx="34" fill="{col}" stroke="#fff" stroke-width="{8 + 3*hl:.1f}"/>'
+              f'<text x="0" y="22" text-anchor="middle" font-family="MX" font-size="62" fill="#fff" stroke="{OL}" stroke-width="3" paint-order="stroke">{txt}</text></g>')
+    return s
 
 SCENES = [(0.0, 4.2, s_baiser), (4.0, 7.6, s_choc), (7.4, 9.45, s_plage), (9.25, 17.45, s_boutique), (17.3, 20.95, s_hopital),
           (20.8, 23.15, s_miroir), (23.0, 24.75, s_allee), (24.6, 30.35, s_pluie), (30.2, 33.35, s_soeur_gris),
@@ -292,7 +323,7 @@ def build_sfx():
     SFX.append((30.5, 'tissu', 0.4))
     steps(39.5, 39.5 + 2.55, 6.5, 0.45, 'pas_bois')
     SFX.append((44.0, 'toc', 0.9))
-    SFX.append((45.4, 'grince', 0.25))
+    SFX.append((45.3, 'bulle', 0.3)); SFX.append((45.55, 'bulle', 0.3))
 
 # niveau crête de chaque effet (la voix culmine vers 0,63) ; multiplié par le gain de l'événement
 SFX_LEVEL = dict(pas=.22, talon=.16, pas_mouille=.18, pas_bois=.28, toc=.42, bip=.12, page=.2, bulle=.2, scintille=.22,

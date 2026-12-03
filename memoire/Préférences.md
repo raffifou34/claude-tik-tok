@@ -11,3 +11,4 @@
 - Images : il préfère qu'on les **dessine en code** (`tools/dessin/`) et garder ElevenLabs pour la voix seulement (2026-12-03).
 - Veut une **vraie animation** (personnages qui bougent), pas des images fixes avec zooms. Effets sonores oui ; **musique non**, il l'ajoute lui-même dans TikTok (2026-12-03).
 - Voir aussi [[Stratégie]].
+- Fin de vidéo : le perso se retourne vers le spectateur, deux cases de choix au-dessus de sa tête (2026-12-03).

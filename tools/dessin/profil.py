@@ -29,6 +29,45 @@ def walk_pose(phase, amp=1.0):
                 thigh_b=-28*s*amp, knee_b=max(0, 40*math.sin(phase+0.6))*amp,
                 arm_f=(-24*s*amp, 18), arm_b=(24*s*amp, 18), bob=-5*abs(math.cos(phase))*amp)
 
+
+def _ik(fx, fy, hx=0.0, hy=236.0, l1=50.0, l2=52.0):
+    """angles (cuisse, pli du genou) pour poser le pied en (fx, fy) ; le genou plie vers l'avant"""
+    dx, dy = fx - hx, fy - hy
+    D = min(math.hypot(dx, dy), l1 + l2 - 0.1)
+    phi = math.degrees(math.atan2(dx, dy))
+    a = math.degrees(math.acos(max(-1, min(1, (l1*l1 + D*D - l2*l2) / (2*l1*D)))))
+    b = math.degrees(math.acos(max(-1, min(1, (l2*l2 + D*D - l1*l1) / (2*l2*D)))))
+    return phi + a, -(a + b)
+
+def marche(d, scale, amp=1.0, run=False):
+    """marche (ou course) sans glissement : d = distance parcourue à l'écran (px).
+    Le pied d'appui reste fixe au sol pendant que le corps avance ; bras en balancier opposé."""
+    SL, beta, lift, bobA = (70.0, 0.42, 34.0, 6.0) if run else (55.0, 0.6, 16.0, 2.5)
+    cyc = 2 * SL * scale
+    p = (d / cyc) % 1.0
+    a = SL * beta                      # demi-course du pied pendant l'appui
+    def foot(q):
+        if q < beta:                   # appui : le pied recule sous le corps
+            return a - 2 * a * q / beta, 0.0
+        r = (q - beta) / (1 - beta)    # balancier : le pied passe devant en se levant
+        e = 0.5 - 0.5 * math.cos(math.pi * r)
+        return -a + 2 * a * e, lift * math.sin(math.pi * r)
+    # le corps est le plus haut quand une jambe est à la verticale
+    b = -bobA * math.cos(4 * math.pi * (p - beta / 2)) * amp
+    bob = 4 + b
+    P = {'bob': bob}
+    for name, off in (('f', 0.0), ('b', 0.5)):
+        fx, fl = foot((p + off) % 1.0)
+        fx *= amp; fl *= amp
+        th, kn = _ik(fx + (2 if name == 'f' else -2), 338 - fl - bob)
+        P['thigh_' + name], P['knee_' + name] = th, kn
+        P['_fx_' + name] = fx
+    sw = 0.9 if run else 0.55
+    P['arm_f'] = (-sw * P['_fx_f'] - (12 if run else 0), 18 + (50 if run else 8) + 0.3 * max(0, -P['_fx_f']))
+    P['arm_b'] = (-sw * P['_fx_b'] - (12 if run else 0), 18 + (50 if run else 8) + 0.3 * max(0, -P['_fx_b']))
+    P['head'] = (-4 if run else -1) * amp + 1.2 * math.sin(4 * math.pi * p) * amp
+    return P
+
 def head_profil(c, expr, P):
     sk = c['skin']; h = c['hair']; hs = c['hair_style']
     blink = P.get('blink', 0); mo = P.get('mouth', 0); look = P.get('look', 0)

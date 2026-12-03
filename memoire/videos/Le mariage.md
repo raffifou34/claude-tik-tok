@@ -14,3 +14,8 @@
 - Retour RAFF sur v1 : pluie trop forte, effets bien mais attention au volume, animation à rendre plus détaillée/réaliste.
 - v2 : pluie ÷6 (0.0055), effets ~15 dB sous la voix, voix à -14 LUFS (limiteur), décors détaillés (`tools/dessin/fonds.py` + `decor.py`), ombres au sol, sourcils, cheveux qui bougent.
 - Livrée : `mariage_anime_v2.mp4` dans les fichiers du projet.
+
+## 2026-12-03 — version 3
+- RAFF : v2 « très bien » ; demandes : outro où le perso se retourne vers le spectateur avec deux cases « Tu toques » / « Tu repars », et marche moins bizarre.
+- Marche refaite : `marche(distance, échelle)` dans `profil.py` (pieds posés sans glisser, genoux qui plient dans le bon sens, bras en balancier, course pour le fiancé).
+- Outro : demi-tour, haussement d'épaules, cases qui « poppent » ; durée 50 s. Livrée : `mariage_anime_v3.mp4`.
