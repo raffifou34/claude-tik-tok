@@ -14,24 +14,26 @@ CAST = {
                 shoes='#f2f2f2', skin=SKIN, lashes=True),
  'fiance': dict(hair='#1f1a1a', hair_style='court', top='#4a4d55', top_sh='#3a3d44', suit=True, beard=True,
                 legs='#43464e', shoes='#2a2220', skin='#e9b993'),
+ 'autre':  dict(hair='#d9a441', hair_style='queue', top='#c8323a', top_sh='#a5262d', legs='#c8323a',
+                shoes='#c8323a', skin='#f2c2a0', lashes=True, dress=True),
  'pere':   dict(hair='#e8e8e8', hair_style='degarni', top='#8d9096', top_sh='#767980', legs='#54565c',
                 shoes='#4a3426', skin='#f0c4a4', glasses=True, cane=True, old=True),
 }
 
-def eyes(expr):
+def eyes(expr, look=0):
     """renvoie le SVG des yeux/sourcils/bouche selon l'expression"""
-    pupil_dy = {'triste': 4, 'choc': 0, 'neutre': 1, 'sourire': 1, 'colere': 1, 'pleure': 4}.get(expr, 1)
+    pupil_dy = {'coupable': 2, 'triste': 4, 'choc': 0, 'neutre': 1, 'sourire': 1, 'colere': 1, 'pleure': 4}.get(expr, 1)
     ry = 21 if expr == 'choc' else 19
     pr = 5 if expr == 'choc' else 6.5
     s = ''
     for sx in (-1, 1):
         x = 23 * sx
         s += f'<ellipse cx="{x}" cy="66" rx="16" ry="{ry}" {_st("#fff", 2.6)}/>'
-        s += f'<circle cx="{x + 2*sx*0}" cy="{68 + pupil_dy}" r="{pr}" fill="{OL}"/>'
-        s += f'<circle cx="{x + 2}" cy="{65 + pupil_dy}" r="1.8" fill="#fff"/>'
+        s += f'<circle cx="{x + look}" cy="{68 + pupil_dy}" r="{pr}" fill="{OL}"/>'
+        s += f'<circle cx="{x + 2 + look}" cy="{65 + pupil_dy}" r="1.8" fill="#fff"/>'
         # sourcils
         if expr in ('triste', 'pleure'):
-            s += f'<path d="M{x-11*sx} 47 Q{x} 37 {x+12*sx} 40" fill="none" stroke="{OL}" stroke-width="5.5" stroke-linecap="round"/>'
+            s += f'<path d="M{x-11*sx} 38 Q{x} 37 {x+12*sx} 47" fill="none" stroke="{OL}" stroke-width="5.5" stroke-linecap="round"/>'
         elif expr == 'colere':
             s += f'<path d="M{x+12*sx} 38 L{x-12*sx} 46" fill="none" stroke="{OL}" stroke-width="6" stroke-linecap="round"/>'
         elif expr == 'choc':
@@ -39,23 +41,25 @@ def eyes(expr):
         else:
             s += f'<path d="M{x-12*sx} 42 Q{x} 36 {x+12*sx} 41" fill="none" stroke="{OL}" stroke-width="5.5" stroke-linecap="round"/>'
     mouth = {'triste': 'M-9 104 Q0 97 9 104', 'pleure': 'M-10 105 Q0 96 10 105',
-             'sourire': 'M-12 99 Q0 112 12 99', 'neutre': 'M-7 102 Q0 104 7 102',
-             'colere': 'M-9 104 Q0 99 9 104'}
+             'sourire': 'M-12 99 Q0 112 12 99', 'joie': 'M-14 98 Q0 116 14 98', 'neutre': 'M-7 102 Q0 104 7 102',
+             'colere': 'M-9 104 Q0 99 9 104', 'coupable': 'M-10 101 Q0 106 10 100'}
     if expr == 'choc':
         s += f'<ellipse cx="0" cy="104" rx="6" ry="8" {_st("#6b2f2f", 2.4)}/>'
     else:
         s += f'<path d="{mouth.get(expr, mouth["neutre"])}" fill="none" stroke="{OL}" stroke-width="3.2" stroke-linecap="round"/>'
-    if expr == 'pleure':
+    if expr in ('pleure', 'joie') or (expr == 'joie'):
         for sx in (-1, 1):
             s += f'<path d="M{23*sx+8*sx} 84 q{3*sx} 10 0 18 q-{4*sx} -6 0 -18z" fill="#8fd0ff" stroke="#4a9bd1" stroke-width="1.5"/>'
     return s
 
-def head(c, expr='neutre', back=False):
+def head(c, expr='neutre', back=False, look=0):
     sk = c['skin']
     s = ''
     # oreilles
     for sx in (-1, 1):
         s += f'<ellipse cx="{58*sx}" cy="72" rx="11" ry="14" {_st(sk)}/>'
+    if c.get('veil'):
+        s += f'<path d="M-40 20 Q-90 160 -70 300 L70 300 Q90 160 40 20Z" fill="#ffffff" fill-opacity=".55" stroke="#c9d1da" stroke-width="2"/>'
     # cheveux arrière (queue de cheval)
     if c['hair_style'] == 'queue':
         s += f'<path d="M-50 60 Q-70 140 -40 190 Q-20 150 -30 90Z" {_st(c["hair"])}/>'
@@ -68,7 +72,7 @@ def head(c, expr='neutre', back=False):
     for sx in (-1, 1):
         for dx, dy in ((0, 0), (7, 4), (-6, 5)):
             s += f'<circle cx="{38*sx+dx}" cy="{90+dy}" r="1.7" fill="#c9805e" opacity=".7"/>'
-    s += eyes(expr)
+    s += eyes(expr, look)
     s += f'<ellipse cx="0" cy="86" rx="5.5" ry="4.5" fill="{SKIN_SH}"/>'
     hs = c['hair_style']; h = c['hair']
     if hs == 'frange':
@@ -99,7 +103,15 @@ def body(c, back=False, arms='bas'):
     t, ts, lg = c['top'], c['top_sh'], c['legs']
     s = ''
     # jambes
-    for sx in (-1, 1):
+    if c.get('dress'):
+        long_ = c.get('dress_long', False)
+        bot = 345 if long_ else 290
+        if not long_:
+            for sx in (-1, 1):
+                s += f'<path d="M{8*sx} 280 L{30*sx} 280 L{28*sx} 330 L{12*sx} 330Z" {_st(c["skin"])}/>'
+                s += f'<path d="M{8*sx} 326 Q{8*sx} 342 {36*sx} 342 Q{40*sx} 330 {30*sx} 326Z" {_st(c["shoes"])}/>'
+        s += f'<path d="M-46 200 Q-70 {bot-40} -78 {bot} Q0 {bot+14} 78 {bot} Q70 {bot-40} 46 200Z" {_st(c["legs"])}/>'
+    for sx in ((-1, 1) if not c.get('dress') else ()):
         s += f'<path d="M{6*sx} 232 L{40*sx} 232 L{38*sx} 318 L{10*sx} 318Z" {_st(lg)}/>'
         s += f'<path d="M{6*sx} 312 Q{6*sx} 340 {(26+18)*sx} 340 Q{(46+10)*sx} 340 {44*sx} 318 L{36*sx} 310Z" {_st(c["shoes"])}/>'
         s += f'<path d="M{12*sx} 335 L{48*sx} 335" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'
@@ -127,6 +139,18 @@ def body(c, back=False, arms='bas'):
             s += f'<circle cx="0" cy="{y}" r="3" fill="{OL}"/>'
     # bras
     for sx in (-1, 1):
+        if arms == 'coeur':
+            s += f'<path d="M{44*sx} 134 Q{64*sx} 170 {40*sx} 186 L{10*sx} 178 L{14*sx} 164 L{36*sx} 166 Q{40*sx} 156 {40*sx} 150Z" {_st(t)}/>'
+            s += f'<circle cx="{10*sx}" cy="170" r="12" {_st(c["skin"])}/>'
+            continue
+        if arms == 'tend' and sx == 1:
+            s += f'<path d="M44 132 L140 140 L140 162 L44 166Z" {_st(t)}/>'
+            s += f'<circle cx="150" cy="151" r="13" {_st(c["skin"])}/>'
+            continue
+        if arms == 'mains_jointes':
+            s += f'<path d="M{44*sx} 134 Q{64*sx} 190 {40*sx} 200 L{12*sx} 186 L{16*sx} 170 L{34*sx} 176 Q{40*sx} 160 {40*sx} 150Z" {_st(t)}/>'
+            if sx == 1: s += f'<ellipse cx="0" cy="176" rx="18" ry="22" {_st(c["skin"])}/><path d="M0 158 L0 194" stroke="{OL}" stroke-width="2.5"/>'
+            continue
         if arms == 'leve' and sx == 1:
             s += f'<path d="M44 138 Q78 120 92 86 L76 76 Q64 104 40 118Z" {_st(t)}/>'
             s += f'<circle cx="86" cy="76" r="13" {_st(c["skin"])}/>'
@@ -138,8 +162,8 @@ def body(c, back=False, arms='bas'):
         s += f'<path d="M58 228 Q58 212 72 214" fill="none" stroke="#7a4b2a" stroke-width="8" stroke-linecap="round"/>'
     return s
 
-def perso(name, x, y, scale=1.0, expr='neutre', back=False, arms='bas', flip=False):
-    c = CAST[name]
+def perso(name, x, y, scale=1.0, expr='neutre', back=False, arms='bas', flip=False, look=0, **over):
+    c = dict(CAST[name]); c.update(over)
     fx = -1 if flip else 1
     return (f'<g transform="translate({x} {y}) scale({scale*fx} {scale})">'
-            + body(c, back, arms) + head(c, expr, back) + '</g>')
+            + body(c, back, arms) + head(c, expr, back, look) + '</g>')
