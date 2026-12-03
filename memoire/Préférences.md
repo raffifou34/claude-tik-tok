@@ -9,4 +9,5 @@
 - Workflow traduction : vidéo → script FR pour ElevenLabs → il envoie le MP3 → montage → vidéo.
 - **Style d'image : 2D vectoriel plat** comme ses vidéos publiées, pas de 3D (2026-12-03, la planche 3D ne lui allait pas).
 - Images : il préfère qu'on les **dessine en code** (`tools/dessin/`) et garder ElevenLabs pour la voix seulement (2026-12-03).
+- Veut une **vraie animation** (personnages qui bougent), pas des images fixes avec zooms. Effets sonores oui ; **musique non**, il l'ajoute lui-même dans TikTok (2026-12-03).
 - Voir aussi [[Stratégie]].

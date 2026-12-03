@@ -8,3 +8,4 @@
 - 2026-12-03 : style ElevenLabs 3D refusé (pas son style) → images **dessinées en code** (SVG, `tools/dessin/scenes.py`), 0 crédit. 14 plans livrés v1, en attente de ses retours. Reste : voix (lui) + musique + montage.
 - 2026-12-03 : vidéo montée (48 s, 1080×1920) : 14 plans dessinés en code, voix Justin Doré v4 envoyée par lui (script avec phrase de liaison « Mais ce jour-là… »), musique piano générée en code (`tools/musique_piano.py`). Livrée, en attente de publication et de stats.
 - Whisper indisponible (Hugging Face bloqué) → `tools/aligner.py` (pauses + noyaux syllabiques) pour caler mots et plans.
+- 2026-12-03 : version zooms refusée (« je veux une vraie animation ») → animation 2D articulée en code (`tools/dessin/anim_full.py` : face + profil, marche, clignements, bouche sur la voix, caméra continue). Essai 2 scènes validé. Effets sonores synthétisés, **pas de musique** (il l'ajoute dans TikTok). Version complète livrée : `mariage_anime.mp4` (48 s).
