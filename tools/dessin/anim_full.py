@@ -336,9 +336,15 @@ def build_sfx():
     pas_marche(39.5, 39.5 + 2.55, lambda u: keys(u, [(0, -120.0), (2.5, 730.0)]) + 120, 2.15, False, 0.45, 'pas_bois')
     SFX.append((44.0, 'toc', 0.9))
     SFX.append((45.3, 'bulle', 0.3)); SFX.append((45.55, 'bulle', 0.3))
+    # bruits des personnages (synthétisés, voix_synth.py), discrets sous la narration
+    for t, k in ((2.85, 'v_choc'), (4.3, 'v_souffle'), (7.7, 'v_rires'), (13.45, 'v_emue'), (16.0, 'v_renifle'), (18.55, 'v_toux'),
+                 (26.6, 'v_sanglots_h'), (30.6, 'v_pleure_f'), (33.6, 'v_soupir'), (42.15, 'v_respire')):
+        SFX.append((t, k, 1.0))
 
 # niveau crête de chaque effet (la voix culmine vers 0,63) ; multiplié par le gain de l'événement
 SFX_LEVEL = dict(pas=.22, talon=.16, pas_mouille=.18, pas_bois=.28, toc=.42, bip=.12, page=.2, bulle=.2, scintille=.22,
+                 v_choc=.3, v_souffle=.2, v_rires=.2, v_emue=.2, v_renifle=.2, v_toux=.22, v_sanglots_h=.22, v_pleure_f=.2,
+                 v_soupir=.2, v_respire=.18,
                  choc=.32, chute_tel=.28, agrippe=.22, tissu=.2, grince=.15)
 
 def synth(out_wav, dur):
@@ -370,6 +376,8 @@ def synth(out_wav, dur):
         'tissu': lambda: lp(noise(.9), .1) * np.hanning(int(.9*sr)) * 1.0,
         'grince': lambda: np.sin(2*np.pi*np.cumsum(260 + 60*np.sin(np.linspace(0, 14, int(.8*sr))))/sr) * np.hanning(int(.8*sr)) * .25,
     }
+    import voix_synth
+    lib.update(voix_synth.BRUITS)
     for t, kind, g in SFX:
         x = lib[kind](); x = x / (np.max(np.abs(x)) + 1e-9)
         add(t, x, g * SFX_LEVEL.get(kind, 0.3))
