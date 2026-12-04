@@ -336,7 +336,7 @@ def build_sfx():
     pas_marche(39.5, 39.5 + 2.55, lambda u: keys(u, [(0, -120.0), (2.5, 730.0)]) + 120, 2.15, False, 0.45, 'pas_bois')
     SFX.append((44.0, 'toc', 0.9))
     SFX.append((45.3, 'bulle', 0.3)); SFX.append((45.55, 'bulle', 0.3))
-    # bruits des personnages (synthétisés, voix_synth.py), discrets sous la narration
+    # bruits des personnages (fichiers ElevenLabs, voir clip() dans synth), discrets sous la narration
     for t, k in ((2.85, 'v_choc'), (4.3, 'v_souffle'), (7.65, 'v_rires'), (13.45, 'v_emue'), (15.95, 'v_renifle'), (18.5, 'v_toux'),
                  (26.55, 'v_sanglots_h'), (29.9, 'v_sanglots_h2'), (30.4, 'v_pleure_f'), (42.3, 'v_hesite')):
         SFX.append((t, k, 1.0))
