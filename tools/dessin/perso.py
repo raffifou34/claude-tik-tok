@@ -18,6 +18,10 @@ CAST = {
                 shoes='#c8323a', skin='#f2c2a0', lashes=True, dress=True),
  'pere':   dict(hair='#e8e8e8', hair_style='degarni', top='#8d9096', top_sh='#767980', legs='#54565c',
                 shoes='#4a3426', skin='#f0c4a4', glasses=True, cane=True, old=True),
+ 'frere':  dict(hair='#5a3520', hair_style='court', top='#3f9a6a', top_sh='#2f7d55', hood=True,
+                legs='#2f4a7a', shoes='#f2f2f2', skin=SKIN),
+ 'maman':  dict(hair='#8a6a55', hair_style='queue', top='#d98a9a', top_sh='#c27080', legs='#5a5a7a',
+                shoes='#7a4a3a', skin='#f2c4a2', lashes=True),
 }
 
 def eyes(expr, look=0, P=None):
