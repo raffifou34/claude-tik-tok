@@ -374,11 +374,24 @@ def synth(out_wav, dur):
         x = lib[kind](); x = x / (np.max(np.abs(x)) + 1e-9)
         add(t, x, g * SFX_LEVEL.get(kind, 0.3))
     # ambiances : pluie (0-7.6 et 24.6-30.35), boutique calme, hôpital
-    rain = lp(noise(dur), .35) - lp(noise(dur), .02); rain = rain / np.sqrt(np.mean(rain ** 2)) * 0.0055
+    # pluie : fond doux (bruit filtré, lentement modulé) + milliers de gouttes qui tombent (petits "tic" aigus et quelques "ploc")
     tt = np.arange(n) / sr
+    bed = lp(lp(noise(dur), .12), .25) - lp(noise(dur), .01) * 0.5
+    bed *= 0.75 + 0.25 * np.sin(2 * np.pi * 0.13 * tt + 1.0) * np.sin(2 * np.pi * 0.05 * tt)
+    drops = np.zeros(n)
+    for k in range(int(dur * 70)):
+        i = int(rng.uniform(0, n - 2000)); L = int(rng.uniform(.004, .012) * sr); ta = np.arange(L) / sr
+        f0 = rng.uniform(1800, 5200)
+        d = np.sin(2 * np.pi * f0 * ta * (1 - 0.3 * ta / ta[-1])) * np.exp(-ta / rng.uniform(.0015, .004))
+        drops[i:i + L] += d * rng.uniform(.2, 1.0) ** 2
+    for k in range(int(dur * 3)):   # "ploc" des flaques et gouttières
+        i = int(rng.uniform(0, n - 8000)); L = int(.06 * sr); ta = np.arange(L) / sr
+        f0 = rng.uniform(500, 1100)
+        drops[i:i + L] += np.sin(2 * np.pi * np.cumsum(f0 * (1 + 2.5 * ta / ta[-1])) / sr) * np.exp(-ta / .012) * rng.uniform(.3, .7)
+    bed = bed / np.sqrt(np.mean(bed ** 2)); drops = drops / np.sqrt(np.mean(drops ** 2))
+    rain = (0.55 * bed + 0.8 * drops) * 0.0055
     def win(a, b, f=.4): return np.clip(np.minimum((tt - a) / f, (b - tt) / f), 0, 1)
-    mix += rain * (win(0, 7.6) + 1.2 * win(24.6, 30.35))
-    hum = lp(noise(dur), .01); mix += hum / np.sqrt(np.mean(hum ** 2)) * 0.006 * win(39.5, dur, 1.0)  # souffle sourd du couloir
+    mix += rain * (win(to_new(0), to_new(7.6)) + 1.2 * win(to_new(24.6), to_new(30.35)))
     pcm = (np.clip(mix, -1, 1) * 32767).astype(np.int16)
     w = wave.open(out_wav, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(pcm.tobytes()); w.close()
 

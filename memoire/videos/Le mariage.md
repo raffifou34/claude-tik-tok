@@ -23,3 +23,4 @@
 ## 2026-12-04 — version 4 (voix sans accent québécois)
 - RAFF : v3 « franchement parfaite », mais la 1re voix avait un accent québécois par erreur ; nouvelle prise (Justin Doré - Documentary Narrator), 46,84 s.
 - Recalage automatique : `anim_full.py` aligne la nouvelle prise (`words_v2.json`) et déforme le temps des scènes (débuts de phrase ancienne → nouvelle). Bruits de pas calés sur les pieds (`pas_marche`). Livrée : `mariage_anime_v4.mp4` (51,3 s).
+- 2026-12-04 v5 : RAFF entendait un bruit blanc à la fin (souffle du couloir) → supprimé ; pluie refaite (fond doux + gouttes et « ploc »). Livrée : `mariage_anime_v5.mp4`.
