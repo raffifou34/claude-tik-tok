@@ -19,3 +19,7 @@
 - RAFF : v2 « très bien » ; demandes : outro où le perso se retourne vers le spectateur avec deux cases « Tu toques » / « Tu repars », et marche moins bizarre.
 - Marche refaite : `marche(distance, échelle)` dans `profil.py` (pieds posés sans glisser, genoux qui plient dans le bon sens, bras en balancier, course pour le fiancé).
 - Outro : demi-tour, haussement d'épaules, cases qui « poppent » ; durée 50 s. Livrée : `mariage_anime_v3.mp4`.
+
+## 2026-12-04 — version 4 (voix sans accent québécois)
+- RAFF : v3 « franchement parfaite », mais la 1re voix avait un accent québécois par erreur ; nouvelle prise (Justin Doré - Documentary Narrator), 46,84 s.
+- Recalage automatique : `anim_full.py` aligne la nouvelle prise (`words_v2.json`) et déforme le temps des scènes (débuts de phrase ancienne → nouvelle). Bruits de pas calés sur les pieds (`pas_marche`). Livrée : `mariage_anime_v4.mp4` (51,3 s).

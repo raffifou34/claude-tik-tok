@@ -1,6 +1,7 @@
 """« Le mariage » animé en entier (45 s de voix + 2,5 s de fin). Effets sonores synthétisés, pas de musique.
 usage: python3 anim_full.py sortie.mp4 dossier_travail [t_debut t_fin]"""
 import sys, os, math, json, subprocess, wave
+import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from anim import *
 from perso import perso, OL
@@ -307,21 +308,32 @@ def frame(T):
     return DEFS + f0(T) + f'<g opacity="{x:.3f}">' + f1(T) + '</g>'
 
 # ---------------------------------------------------------------- effets sonores
+def pas_marche(t0, t1, dist, scale, run, gain, kind):
+    """un bruit de pas chaque fois qu'un pied se pose (mêmes paramètres que marche() dans profil.py)"""
+    SL = 70.0 if run else 55.0
+    half = SL * scale              # un pied se pose tous les demi-cycles
+    prev = dist(0.0) // half
+    for k in range(1, int((t1 - t0) * 240) + 1):
+        u = k / 240; n = dist(u) // half
+        if n > prev: SFX.append((t0 + u, kind, gain))
+        prev = n
+
 def build_sfx():
     SFX.clear()
     for t in (2.95,): SFX.append((t, 'choc', 0.5))
     SFX.append((3.35, 'chute_tel', 0.6))
     SFX.append((7.45, 'bulle', 0.45)); SFX.append((9.25, 'bulle', 0.3))
-    steps(9.25, 9.25 + 1.4, 6.5, 0.25, 'talon')
+    pas_marche(9.2, 9.2 + 1.45, lambda u: keys(u, [(0, -150.0), (1.4, 330.0)]) + 150, 2.0, False, 0.25, 'talon')
     SFX.append((11.97, 'scintille', 0.35))
     for k in range(4): SFX.append((17.6 + k * 1.0, 'bip', 0.22))
     for i in range(3): SFX.append((19.4 + i * 0.35, 'page', 0.5))
-    steps(23.0, 24.75, 4.5, 0.25, 'talon')
-    steps(24.6, 24.6 + 1.9, 7.5, 0.4, 'pas_mouille')
-    steps(24.6, 24.6 + 1.95, 11, 0.4, 'pas_mouille')
+    pas_marche(23.0, 24.75, lambda u: 270 + u * 150, 2.0, False, 0.25, 'talon')
+    pas_marche(23.0, 24.75, lambda u: 200 + u * 150, 2.0, False, 0.15, 'pas')
+    pas_marche(24.5, 24.5 + 1.9, lambda u: 760 - keys(u, [(0, 760.0), (1.9, 470.0)]), 2.0, False, 0.4, 'pas_mouille')
+    pas_marche(24.5, 24.5 + 1.95, lambda u: 1350 - keys(u, [(0, 1350.0), (1.95, 700.0)]), 2.0, True, 0.4, 'pas_mouille')
     SFX.append((26.5, 'agrippe', 0.5))
     SFX.append((30.5, 'tissu', 0.4))
-    steps(39.5, 39.5 + 2.55, 6.5, 0.45, 'pas_bois')
+    pas_marche(39.5, 39.5 + 2.55, lambda u: keys(u, [(0, -120.0), (2.5, 730.0)]) + 120, 2.15, False, 0.45, 'pas_bois')
     SFX.append((44.0, 'toc', 0.9))
     SFX.append((45.3, 'bulle', 0.3)); SFX.append((45.55, 'bulle', 0.3))
 
@@ -370,6 +382,36 @@ def synth(out_wav, dur):
     pcm = (np.clip(mix, -1, 1) * 32767).astype(np.int16)
     w = wave.open(out_wav, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(pcm.tobytes()); w.close()
 
+
+# ---------------------------------------------------------------- recalage sur une autre prise de voix
+# Les scènes sont écrites sur les temps de words.json (1re prise). Pour une nouvelle prise, on aligne ses mots
+# (tools/aligner.py) et on déforme le temps : chaque début de phrase de l'ancienne prise tombe sur celui de la nouvelle.
+VOICE_FILE, WORDS_FILE = 'voice_v2.mp3', 'words_v2.json'
+def _anchors():
+    a = json.load(open(os.path.join(P, 'words.json'))); b = json.load(open(os.path.join(P, WORDS_FILE)))
+    assert [w[2] for w in a] == [w[2] for w in b]
+    xs, ys = [0.0], [0.0]
+    for k in range(1, len(a)):
+        if a[k][0] - a[k-1][1] > 0.1 and a[k][0] > xs[-1] + 0.3 and b[k][0] > ys[-1] + 0.3:
+            xs.append(a[k][0]); ys.append(b[k][0])
+    xs.append(a[-1][1]); ys.append(b[-1][1])
+    return xs, ys
+WX, WY = _anchors()
+def to_new(t): return float(np.interp(t, WX, WY)) if t <= WX[-1] else WY[-1] + (t - WX[-1])
+def to_old(t): return float(np.interp(t, WY, WX)) if t <= WY[-1] else WX[-1] + (t - WY[-1])
+END_OLD = END
+END = to_new(END_OLD)
+_VNEW = Voice(os.path.join(P, VOICE_FILE))
+class _VoiceRecalee:
+    def mouth(self, t): return _VNEW.mouth(to_new(t))
+VOICE = AM.VOICE = _VoiceRecalee()
+_frame_ref = frame
+def frame(T): return _frame_ref(to_old(T))
+_build_sfx_ref = build_sfx
+def build_sfx():
+    _build_sfx_ref()
+    SFX[:] = [(to_new(t), k, g) for t, k, g in SFX]
+
 def main():
     out, work = sys.argv[1], sys.argv[2]
     if os.environ.get('AUDIO_SEUL'):
@@ -388,7 +430,7 @@ def main():
     print('svg ok', len(times), flush=True)
     subprocess.run(['node', os.path.join(HERE, 'render_all.js'), work + '/svg', work + '/png'], check=True)
     print('png ok', flush=True)
-    words = json.load(open(os.path.join(P, 'words.json'))); caps = caption_chunks(words, 2)
+    words = json.load(open(os.path.join(P, WORDS_FILE))); caps = caption_chunks(words, 2)
     vig = vignette(); cimg = {}
     silent = work + '/video.mp4'
     ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
@@ -408,7 +450,7 @@ def mux(out, work, t0, t1):
     import re
     silent = work + '/video.mp4'
     build_sfx(); sfx = work + '/sfx.wav'; synth(sfx, END + 0.5)
-    voice = os.path.join(P, 'voice.mp3')
+    voice = os.path.join(P, VOICE_FILE)
     # voix intacte (gain linéaire seulement) + effets ; pas de musique
     filt = (f'[1:a]aresample=44100,pan=mono|c0=c0,apad[v];[2:a]volume=1.0[s];[v][s]amix=inputs=2:duration=first:normalize=0,'
             f'atrim={t0}:{t1},asetpts=PTS-STARTPTS[mx]')
