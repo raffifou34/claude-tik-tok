@@ -420,7 +420,7 @@ def s_aeroport(T):
                                 arm_l=(lerp(10, 26, shrug), lerp(4, 95, shrug)), arm_r=(lerp(10, 26, shrug), lerp(4, 95, shrug)),
                                 bob=1.5 * math.sin(u * 2.4) - 3 * shrug * (1 - seg(T, 39.9, 40.4)))) + '</g>')
     cx, cy, z = keys(T, [(35.5, (640.0, 1000.0, 1.0)), (37.9, (720.0, 1020.0, 1.08)), (38.3, (520.0, 1060.0, 1.2)), (43.9, (500.0, 1050.0, 1.3))])
-    return font() + camera(s, cx, cy, z) + choix(T)
+    return font() + camera(s, cx, cy, z) + choix(T) + cta(T)
 
 def choix(T):
     """deux cases au-dessus de sa tête : Tu lui dis / Tu te tais"""
@@ -436,6 +436,51 @@ def choix(T):
               f'<rect x="-225" y="-78" width="450" height="156" rx="34" fill="#000" opacity=".25" transform="translate(6 10)"/>'
               f'<rect x="-225" y="-78" width="450" height="156" rx="34" fill="{col}" stroke="#fff" stroke-width="{8 + 3*hl:.1f}"/>'
               + txt(0, 22, t_, 60, '#fff', 'middle', f'stroke="{OL}" stroke-width="3" paint-order="stroke"') + '</g>')
+    return s
+
+def cta(T):
+    """appel à l'action façon TikTok : un doigt emoji appuie sur « s'abonner » (+ → ✓) puis sur le cœur (blanc → rouge)"""
+    if T < 40.9: return ''
+    sl = seg(T, 40.9, 41.2)
+    ox = lerp(260, 0, sl)
+    AX, AY, HX, HY = 950 + ox, 780, 950 + ox, 1000
+    T1, T2 = 41.75, 42.65                      # instants des deux appuis
+    s = f'<g opacity="{sl:.2f}">'
+    # avatar : le héros pensif dans un rond vert à rayons
+    s += f'<clipPath id="ava"><circle cx="{AX:.0f}" cy="{AY}" r="74"/></clipPath><circle cx="{AX:.0f}" cy="{AY}" r="80" fill="#fff"/>'
+    s += f'<g clip-path="url(#ava)"><circle cx="{AX:.0f}" cy="{AY}" r="74" fill="#2fae8f"/>'
+    s += ''.join(f'<path d="M{AX:.0f} {AY} L{AX+120*math.cos(k*math.pi/8):.0f} {AY+120*math.sin(k*math.pi/8):.0f} L{AX+120*math.cos(k*math.pi/8+.18):.0f} {AY+120*math.sin(k*math.pi/8+.18):.0f}Z" fill="#45c4a3"/>' for k in range(16))
+    s += perso('heros', AX, AY - 50, 0.62, look=-6, pose=dict(lookY=-4, blink=blink(T, .7), arm_r=(150, 150), arm_l=(14, 6), noshadow=True)) + '</g>'
+    s += f'<text x="{AX+52:.0f}" y="{AY-28}" font-family="MX" font-size="46" fill="#ffd23f" stroke="{OL}" stroke-width="3" paint-order="stroke">?</text>'
+    # bouton + qui devient ✓
+    d1 = seg(T, T1, T1 + 0.15); press1 = math.sin(math.pi * seg(T, T1 - 0.08, T1 + 0.12))
+    b = 1 - 0.18 * press1 + 0.15 * math.sin(math.pi * seg(T, T1 + 0.1, T1 + 0.35))
+    s += f'<g transform="translate({AX:.0f} {AY+78}) scale({b:.3f})">'
+    if T < T1 + 0.05:
+        s += f'<circle r="30" fill="#fe2c55" stroke="#fff" stroke-width="3"/><path d="M-13 0 L13 0 M0 -13 L0 13" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'
+    else:
+        s += f'<circle r="30" fill="#fff"/><path d="M-12 1 L-3 10 L13 -8" fill="none" stroke="#fe2c55" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
+    s += '</g>'
+    # cœur
+    liked = T >= T2 + 0.03
+    press2 = math.sin(math.pi * seg(T, T2 - 0.08, T2 + 0.12))
+    hb = 1 - 0.18 * press2 + 0.3 * math.sin(math.pi * seg(T, T2 + 0.05, T2 + 0.35))
+    s += (f'<g transform="translate({HX:.0f} {HY}) scale({hb:.3f})"><path d="M0 32 C-70 -8 -52 -62 -22 -62 C-8 -62 0 -50 0 -42 C0 -50 8 -62 22 -62 C52 -62 70 -8 0 32Z" '
+          f'fill="{"#fe2c55" if liked else "#f2f2f2"}" stroke="#000" stroke-opacity=".25" stroke-width="3" transform="scale(1.25)"/></g>')
+    if liked:  # petits cœurs qui s'envolent
+        for k in range(6):
+            p = seg(T, T2 + 0.05, T2 + 0.9 + k * 0.05)
+            a = -math.pi / 2 + (k - 2.5) * 0.45
+            x, y = HX + 110 * p * math.cos(a), HY - 20 + 130 * p * math.sin(a)
+            s += f'<path d="M0 10 C-22 -2 -16 -18 -7 -18 C-2 -18 0 -14 0 -12 C0 -14 2 -18 7 -18 C16 -18 22 -2 0 10Z" fill="#fe2c55" transform="translate({x:.0f} {y:.0f}) scale({1.4*(1-p)+.3:.2f})" opacity="{1-p:.2f}"/>'
+    s += txt(HX, HY + 85, '49,1 K', 34, '#fff', 'middle', f'stroke="{OL}" stroke-width="5" paint-order="stroke"')
+    s += '</g>'
+    # le doigt emoji : entre par le bas, appuie sur + puis sur le cœur, ressort
+    fx, fy = keys(T, [(41.1, (1000.0 + ox, 1700.0)), (T1 - 0.1, (AX + 12, AY + 92)), (T1 + 0.25, (AX + 12, AY + 92)),
+                      (T2 - 0.1, (HX + 12, HY + 12)), (T2 + 0.3, (HX + 12, HY + 12)), (43.5, (1060.0, 1800.0))])
+    push = 18 * press1 + 18 * press2
+    fs = 1 - 0.1 * (press1 + press2)
+    s += f'<text x="{fx:.0f}" y="{fy - push:.0f}" font-family="Noto Color Emoji" font-size="{120*fs:.0f}" text-anchor="middle" dominant-baseline="hanging" transform="rotate(-12 {fx:.0f} {fy:.0f})">👆</text>'
     return s
 
 SCENES = [(0.0, 3.0, s_lettre), (2.85, 4.6, s_carte), (4.45, 5.6, s_billet), (5.45, 8.0, s_valise), (7.85, 11.35, s_hopital), (11.2, 20.15, s_maman),
@@ -469,6 +514,9 @@ def build_sfx():
     for k in range(3): SFX.append((8.2 + k * 1.0, 'bip', 0.18))
     SFX.append((10.62, 'papier', 0.35))
     SFX.append((40.4, 'bulle', 0.3)); SFX.append((40.65, 'bulle', 0.3))
+    SFX.append((41.0, 'swoosh', 0.4))
+    for t in (41.72, 42.62): SFX.append((t, 'tap', 0.8))
+    SFX.append((41.8, 'pop', 0.6)); SFX.append((42.7, 'ding', 0.6))
     pas_marche(35.5, 35.5 + 2.45, lambda u: keys(u, [(0, 620.0), (2.4, 1180.0)]) - 620, 2.0, False, 0.3, 'pas')
     for k in range(9): SFX.append((35.55 + k * 0.27, 'roulette', 0.25))
     SFX.append((31.0, 'avion', 0.4)); SFX.append((33.3, 'avion', 0.25))
@@ -476,7 +524,7 @@ def build_sfx():
     for t, k in ((10.35, 'v_choc'), (12.95, 'v_toux'), (19.72, 'v_renifle'), (20.9, 'v_rires'), (37.95, 'v_renifle2')):
         SFX.append((t, k, 1.0))
 
-SFX_LEVEL = dict(pas=.22, toc=.35, bip=.12, page=.22, papier=.2, tissu=.18, bulle=.2, roulette=.06, avion=.12, decollage=.16,
+SFX_LEVEL = dict(pas=.22, toc=.35, bip=.12, page=.22, papier=.2, tissu=.18, bulle=.2, roulette=.06, avion=.12, decollage=.16, tap=.3, pop=.28, ding=.24, swoosh=.14,
                  v_choc=.3, v_toux=.24, v_renifle=.2, v_renifle2=.16, v_rires=.22)
 
 def synth(out_wav, dur):
@@ -499,6 +547,10 @@ def synth(out_wav, dur):
         'papier': lambda: (noise(.25) * np.hanning(int(.25*sr)) * .3),
         'tissu': lambda: lp(noise(.5), .1) * np.hanning(int(.5*sr)),
         'bulle': lambda: np.sin(2*np.pi*np.cumsum(np.linspace(300, 900, int(.5*sr)))/sr) * np.hanning(int(.5*sr)) * .4,
+        'tap': lambda: lp(noise(.06), .5) * env(.06, .0005, .008) + tone(1800, .06) * env(.06, .0005, .006) * .5,
+        'pop': lambda: np.sin(2*np.pi*np.cumsum(np.linspace(500, 1400, int(.12*sr)))/sr) * env(.12, .002, .05),
+        'ding': lambda: sum(tone(f, .8) * env(.8, .002, .25) * a for f, a in ((1318, .6), (1976, .35), (2637, .2))),
+        'swoosh': lambda: noise(.35) * np.hanning(int(.35*sr)) * np.linspace(.3, 1, int(.35*sr)),
         'roulette': lambda: lp(noise(.27), .05) * (1 + .5 * tone(30, .27)),
         'avion': lambda: lp(noise(2.2), .03) * np.hanning(int(2.2*sr)),
         'decollage': lambda: (lp(noise(1.6), .05) + .3 * lp(noise(1.6), .3)) * np.hanning(int(1.6*sr)),
@@ -522,7 +574,7 @@ CLIPS = dict(gasp=(0, .8), toux=(1.55, 2.5), sniffle=(.4, 1.15), sniffle2=(1.5, 
 def planche(out, work):
     from PIL import Image
     os.makedirs(work + '/psvg', exist_ok=True); os.makedirs(work + '/ppng', exist_ok=True)
-    TS = [0.3, 3.0, 3.6, 4.3, 9.0, 10.8, 13.0, 18.0, 22.5, 26.2, 28.0, 30.6, 32.0, 34.5, 37.0, 41.8]
+    TS = [41.3, 41.78, 42.2, 42.7, 9.0, 10.8, 13.0, 18.0, 22.5, 26.2, 28.0, 30.6, 32.0, 34.5, 37.0, 41.8]
     for i, T in enumerate(TS):
         open(f'{work}/psvg/{i:02d}.svg', 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{frame(T)}</svg>')
     subprocess.run(['node', os.path.join(HERE, 'render_all.js'), work + '/psvg', work + '/ppng'], check=True)
