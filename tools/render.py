@@ -46,7 +46,7 @@ def caption_chunks(words, max_words=2, max_chars=16):
     for w in words:
         cur.append(w)
         text = " ".join(x[2] for x in cur)
-        if len(cur) >= max_words or w[2][-1:] in ".,?!…:;" or len(text) >= max_chars:
+        if len(cur) >= max_words or w[2][-1:] in ".,?!…:;»" or len(text) >= max_chars:
             chunks.append(cur); cur = []
     if cur:
         chunks.append(cur)

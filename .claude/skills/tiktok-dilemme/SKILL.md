@@ -1,9 +1,14 @@
 ---
 name: tiktok-dilemme
-description: Écrire et produire une vidéo TikTok verticale de ~45 s au format « dilemme moral en 2e personne » (animation cartoon 3D, voix off calme, sous-titres 2 mots, question finale binaire). À utiliser dès que l'utilisateur envoie une histoire ou un thème à transformer en vidéo dans ce style.
+description: Écrire et produire une vidéo TikTok verticale de ~50 s au format « dilemme moral en 2e personne » (vraie animation cartoon 2D plate dessinée en code, voix et bruits ElevenLabs, sous-titres 2 mots, outro avec deux cases de choix). À utiliser dès que l'utilisateur envoie une histoire ou un thème à transformer en vidéo dans ce style.
 ---
 
 # Skill : TikTok « Dilemme moral » (style analysé sur 3 vidéos de référence)
+
+> **Procédé validé par RAFF le 2026-12-04 sur « Le mariage » (v8) : à suivre pour TOUTES les vidéos.**
+> Résumé : script → RAFF génère la voix → dessin + animation en code (`tools/dessin/`) → bruits ElevenLabs →
+> sous-titres → **pas de musique** (il l'ajoute dans TikTok) → outro avec deux cases. Détails au §4.
+> Exemple complet de référence : `references/exemple_mariage/` et `tools/dessin/anim_full.py`.
 
 Références analysées (voir `references/transcripts.md`) :
 1. **Le père de 87 ans** qui grille un feu rouge en revenant de la tombe de sa femme → *lui prendre ses clés ou le laisser conduire ?*
@@ -17,13 +22,13 @@ Références analysées (voir `references/transcripts.md`) :
 | Mesure | Valeur |
 |---|---|
 | Format | 9:16 vertical (référence 576×1024, on produit en 1080×1920, 30 fps) |
-| Durée totale | 41–45 s |
+| Durée totale | 41–45 s dans les références ; **~50 s** pour nos créations (voix ~47 s + outro ~3 s) |
 | Durée de la narration | ~39 s, puis 1–5 s de musique seule à la fin |
 | Nombre de mots | **145–148 mots** (en anglais) → viser **135–150 mots en français** |
 | Débit | ~3,7 mots/s, régulier, sans temps mort (pauses de 0,4–0,9 s seulement entre les phrases) |
 | Plans | ~15–22 plans, **2–3 s chacun**, jamais de coupe franche |
 | Sous-titres | **2 mots max** par carton, coupure forcée après la ponctuation |
-| Musique | présente tout du long, seulement 3–5 dB sous la voix |
+| Musique | présente dans les références, mais **nous n'en mettons PAS** : RAFF l'ajoute lui-même dans TikTok |
 | Voix | masculine, grave (~100–135 Hz), calme, intime, presque chuchotée |
 
 ## 2. Structure narrative (la formule)
@@ -52,8 +57,8 @@ Tout est écrit **à la 2e personne (« tu »)** : le spectateur EST le personna
 ## 3. Direction artistique
 
 ### Style graphique
-- **Cartoon 3D « toon-shading »** : environnements 3D simples (low-poly propre), éclairage cinématographique doux, personnages au rendu 2D cel-shadé avec contours noirs épais.
-- **Personnages** : grosse tête ronde, grands yeux blancs ronds avec petite pupille noire, sourcils expressifs, petit nez, bouche simple ; corps courts. Émotions lisibles (inquiet, triste, sourire tendre).
+- **Cartoon 2D vectoriel plat** (PAS de 3D, vérifié 2026-12-03 sur les vidéos publiées) : aplats de couleur, ombrage doux simple, fins contours sombres, décors vectoriels détaillés, palette un peu désaturée.
+- **Personnages** : grosse tête ronde, grands yeux blancs ronds à pupille noire, sourcils épais, petit nez rond, oreilles visibles, petites taches de rousseur sur les joues, bouche simple ; corps courts (~3 têtes). Émotions lisibles (inquiet, triste, sourire tendre).
 - **Héros récurrent (« toi »)** : homme, cheveux bruns en épis, **sweat à capuche violet**, jean, baskets rouges. Le garder identique dans toutes les vidéos = identité de la chaîne.
 - **Palettes par ambiance** : nuit/pluie violet-bleu avec lumières de fenêtres jaunes ; couchers de soleil chauds pour les souvenirs heureux ; gris-bleu froid pour l'hôpital ; intérieurs bois orangé pour la maison.
 - **Effets** : pluie, halos de lampadaires, lune, vignettage léger permanent.
@@ -73,51 +78,80 @@ Tout est écrit **à la 2e personne (« tu »)** : le spectateur EST le personna
 ### Sous-titres
 - Police **Montserrat ExtraBold**, blanc, fin contour sombre + ombre portée floue (aucun fond).
 - **2 mots** par carton, centré, à ~62 % de la hauteur (remonter à ~35 % si un visage est à cet endroit).
-- Synchronisés au mot près (horodatage par transcription Whisper de la voix off).
+- Synchronisés au mot près (horodatage par `tools/aligner.py`, Whisper étant bloqué).
 
-### Audio
-- Voix off : homme, grave, calme, ton confidentiel et grave, débit régulier ; l'émotion vient du texte, pas du jeu.
-- Musique : piano/ambient mélancolique continu, volume élevé (≈ -4 dB sous la voix), fondu sortant sur les 2 dernières secondes.
-- Sound design possible : pluie, bip d'hôpital, train (discret).
+### Audio (validé 2026-12-04)
+- **Voix off** : générée par RAFF dans ElevenLabs à partir du script avec tags (voir §4.2), envoyée en MP3. Voix française
+  **sans accent québécois** : « Justin Doré - Documentary Narrator » (prise validée). On ne touche pas à la voix (gain seul).
+- **PAS de musique** (RAFF l'ajoute dans TikTok).
+- **Bruitages synthétisés en code** (pas, talons, toc à la porte, bips, pages, « bulle », scintillement, choc) : discrets,
+  ~15 dB sous la voix. Chaque effet est normalisé puis multiplié par `SFX_LEVEL` × gain de l'événement.
+- **Bruits des personnages = vrais sons ElevenLabs** (souffle choqué, rires, soupir ému, reniflement, toux, sanglots, pleurs,
+  respiration…). Les versions synthétisées en code ont été refusées. Placés 6–10 dB sous la voix, coupés court.
+- **Pluie / ambiance** : seulement un **très léger bruit blanc** filtré (niveau 0.0035). Pas de gouttes synthétisées, pas de
+  souffle d'ambiance ailleurs (RAFF l'entend comme un défaut), silence numérique après la voix.
+- **Niveau final** : -14 LUFS intégré, crête ≤ -1 dB (volume + `alimiter`, voir §4.7).
 
-## 4. Pipeline de production
+## 4. Pipeline de production (procédé validé)
 
-1. **Script** : écrire selon la formule §2 (135–150 mots). Le faire valider par l'utilisateur.
-2. **Découpage** : 15–20 plans. Pour chaque plan : phrase couverte, description d'image, mouvement de caméra, effet (split, désaturation…).
-3. **Images** : générer chaque plan en 9:16 avec le prompt-type ci-dessous (ElevenLabs `creative_generate_image` ou images fournies). Les placer dans `projects/<nom>/img/`.
-4. **Voix off** : ElevenLabs `creative_generate_speech` (voix masculine grave et calme) → `projects/<nom>/voice.mp3`.
-5. **Musique** : piano mélancolique libre de droits → `projects/<nom>/music.mp3`.
-6. **Montage** : remplir `projects/<nom>/shots.json` puis `python3 tools/render.py projects/<nom>` → `out.mp4`.
+### 4.1 Script
+Écrire selon la formule §2 (135–150 mots, ~47 s de voix). Le faire valider par RAFF. Soigner les transitions entre
+paragraphes (une phrase-pont, ex. « Mais ce jour-là, ce n'est pas seulement le sien. ») : une coupure brutale lui déplaît.
 
-### Prompt-type image
+### 4.2 Voix (RAFF)
+Donner à RAFF le script avec des tags ElevenLabs v3 en tête de paragraphe, par ex. :
+`[fast-paced]` (accroche et faits), `[slowing down, softer]` (phrase-pont), `[calm]` (cœur), `[slowly]` (question finale).
+Il génère la voix et envoie le MP3 → `projects/<nom>/voice.mp3`. Les fichiers ElevenLabs ne se téléchargent pas
+depuis le conteneur (elevenlabsusercontent.com bloqué) : c'est toujours lui qui envoie.
+
+### 4.3 Alignement des mots
+`python3 tools/aligner.py projects/<nom>/voice.mp3 projects/<nom>/script_fr.txt projects/<nom>/words.json`
+(Whisper/Hugging Face sont bloqués ; l'aligneur utilise les silences + noyaux syllabiques). Vérifier quelques temps.
+Si RAFF renvoie une autre prise plus tard : aligner la nouvelle (`words_v2.json`), mettre `VOICE_FILE`/`WORDS_FILE`
+dans le script d'animation : tout (scènes, bouches, sous-titres, effets) se recale seul par déformation du temps.
+
+### 4.4 Dessin et animation en code (pas d'images IA, pas de zooms sur images fixes)
+Moteur dans `tools/dessin/` (voir `tools/dessin/README.md`) : pantins SVG articulés de face (`perso.py`) et de profil
+(`profil.py`), décors détaillés (`decor.py`, `fonds.py`), caméra continue, pluie, bulle de souvenir, filtre gris.
+- Copier `tools/dessin/anim_full.py` en `tools/dessin/anim_<nom>.py`, changer `P` (dossier projet) et réécrire les
+  fonctions de scène `s_xxx(T)` + la liste `SCENES` (début, fin, fonction ; fondu `XF` = 0,22 s entre scènes).
+- **Vraie animation** : lip-sync sur l'enveloppe de la voix (`VOICE.mouth(T)`), clignements, respiration (`bob`),
+  balancement de tête, sourcils, cheveux qui bougent, ombres au sol, mouvements de bras, caméra qui bouge toujours.
+- **Marche** : toujours `marche(distance_px, échelle, amp, run=False)` de `profil.py` (pieds posés sans glisser, genoux
+  dans le bon sens, bras en balancier). La distance vient de la position x du personnage ; bruits de pas avec
+  `pas_marche(...)` qui reprend les mêmes paramètres.
+- **Décors riches** dans chaque scène : meubles, plantes, cadres, fenêtres de nuit, rideaux, lampes, guirlandes,
+  silhouettes, flaques… (RAFF a demandé « plus détaillé et réaliste »).
+- Héros récurrent : `perso('heros', …)` (sweat violet, baskets rouges). Distribution dans `CAST` de `perso.py`.
+- Vérifier avec une planche de 16 images clés avant le rendu complet.
+
+### 4.5 Outro (obligatoire)
+Après la question finale, le héros **se retourne vers le spectateur** (demi-tour par écrasement horizontal), hausse les
+épaules en lip-sync sur la fin de la question, puis **deux cases** apparaissent au-dessus de sa tête avec un petit rebond
+et un son « bulle » : verte = option A (ex. « TU TOQUES »), rouge = option B (« TU REPARS »), texte Montserrat ExtraBold
+en majuscules. Elles restent **~3 s** (RAFF a demandé de raccourcir 4 s → 3 s), il regarde l'une puis l'autre. Voir
+`choix(T)` et la fin de `s_porte` dans `anim_full.py`.
+
+### 4.6 Bruits des personnages (ElevenLabs)
+Lister les moments (choc, rires, pleurs…), puis **générer moi-même** chaque bruit sur un seul flow ElevenLabs
+(`creative_generate_in_flow`, `node_type: sfx`, `eleven_text_to_sound_v3`, `generations_count: 1`, ~17 crédits chacun ;
+**demander l'accord de RAFF avant**). Prompts courts en anglais finissant par « close mic, no music », ex.
+`young man sharp shocked gasp, quick inhale of surprise, close mic, no music`. RAFF télécharge tout depuis le flow et
+envoie les MP3 → `projects/<nom>/bruits/`. Les découper et les placer dans `build_sfx()` / `clip()` (début, fin, fondu).
+
+### 4.7 Rendu
 ```
-3D cartoon animation still, vertical 9:16, toon-shaded characters with thick black outlines,
-big round head, large round white eyes with small black pupils, simple expressive face,
-clean low-poly 3D environment, soft cinematic lighting, [AMBIANCE: rainy purple night with
-warm yellow window lights | warm golden sunset | cold blue-grey hospital fluorescent light],
-[SCÈNE], [PERSONNAGE: young man with spiky brown hair, purple hoodie, blue jeans, red sneakers],
-[EXPRESSION], no text, no watermark
+cd tools/dessin && python3 anim_<nom>.py <scratch>/out.mp4 <scratch>/travail      # ~4 min (SVG → PNG Chromium → x264)
+AUDIO_SEUL=1 python3 anim_<nom>.py <scratch>/out.mp4 <scratch>/travail            # refaire seulement le son (secondes)
+ffmpeg -i out.mp4 -c:v copy -af "volume=XdB,alimiter=limit=0.85:attack=5:release=60:level=false" -c:a aac -b:a 192k final.mp4
 ```
+Ajuster X pour obtenir **-14 LUFS** (mesure : `ffmpeg -i final.mp4 -af ebur128=peak=true -f null -`), crête ≤ -1 dB.
+Vidéo 1080×1920, 30 fps, CRF 17, vignettage léger, sous-titres 2 mots Montserrat ExtraBold à 62 % de la hauteur.
+Livrer dans `/mnt/project-files/<nom>/<nom>_vN.mp4` (une version numérotée par retour), mettre à jour `memoire/`.
 
-### Schéma `shots.json`
-```json
-{
-  "language": "fr",
-  "caption_y": 0.62,
-  "crossfade": 0.35,
-  "music_volume": 0.35,
-  "tail": 2.5,
-  "shots": [
-    {"image": "01.png", "move": "push_in_fast"},
-    {"image": "02.png", "at_word": 18, "move": "push_in", "focus": [0.5, 0.4]},
-    {"image": "07.png", "at_word": 60, "move": "pan_left", "desaturate": 0.7},
-    {"split": ["a.png", "b.png"], "at_word": 110, "move": "static"}
-  ]
-}
-```
-- `start` (secondes) ou `at_word` (index dans `words.json`, généré automatiquement à partir de la voix) déclenche le plan.
-- `move` : `push_in`, `push_in_fast`, `pull_out`, `pan_left`, `pan_right`, `tilt_up`, `tilt_down`, `static`.
-- `focus` : point [x, y] (0–1) vers lequel zoomer. `desaturate` : 0–1.
+### Ancien procédé (abandonné)
+Images générées par IA + `tools/render.py` avec `shots.json` (zooms sur images fixes) : refusé par RAFF (« juste des
+frames avec des zooms »). `tools/render.py` sert encore pour `caption_chunks`, `render_caption` et `vignette`.
 
 ## 5. Voir aussi
 - **Traduire une vidéo existante** (voix FR, sous-titres, textes du décor) : skill `tiktok-traduction`.
