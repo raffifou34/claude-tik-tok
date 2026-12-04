@@ -5,4 +5,4 @@
 - [[Statistiques]] — chiffres des vidéos publiées
 - [[Crédits ElevenLabs]] — budget et coûts mesurés
 - [[Idées d'histoires]] — dilemmes originaux à produire
-- Vidéos : [[videos/Don d'organes]], [[videos/EHPAD]], [[videos/Portefeuille 1]], [[videos/Portefeuille 2]], [[videos/Accident]], [[videos/Le mariage]]
+- Vidéos : [[videos/Don d'organes]], [[videos/EHPAD]], [[videos/Portefeuille 1]], [[videos/Portefeuille 2]], [[videos/Accident]], [[videos/Le mariage]], [[videos/Le départ]]

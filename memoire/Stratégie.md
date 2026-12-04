@@ -12,3 +12,5 @@
 
 ## À tester
 - Le mariage (premier original) : voir [[videos/Le mariage]].
+- 2026-12-04 : les vidéos de moins de 45 s marchent mieux (constat RAFF) → ~125 mots, voix ~41 s + outro.
+- Une petite animation « carte vue du ciel » (avion qui traverse) donne du dynamisme quand un lieu lointain est cité.
