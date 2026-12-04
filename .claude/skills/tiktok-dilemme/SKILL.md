@@ -6,7 +6,7 @@ description: Écrire et produire une vidéo TikTok verticale de ~50 s au format 
 # Skill : TikTok « Dilemme moral » (style analysé sur 3 vidéos de référence)
 
 > **Procédé validé par RAFF le 2026-12-04 sur « Le mariage » (v8) : à suivre pour TOUTES les vidéos.**
-> Résumé : script → RAFF génère la voix → dessin + animation en code (`tools/dessin/`) → bruits ElevenLabs →
+> Résumé : script → voix par l'API ElevenLabs (`tools/elevenlabs_api.py`) → dessin + animation en code (`tools/dessin/`) → bruits ElevenLabs →
 > sous-titres → **pas de musique** (il l'ajoute dans TikTok) → outro avec deux cases. Détails au §4.
 > Exemple complet de référence : `references/exemple_mariage/` et `tools/dessin/anim_full.py`.
 
@@ -81,7 +81,7 @@ Tout est écrit **à la 2e personne (« tu »)** : le spectateur EST le personna
 - Synchronisés au mot près (horodatage par `tools/aligner.py`, Whisper étant bloqué).
 
 ### Audio (validé 2026-12-04)
-- **Voix off** : générée par RAFF dans ElevenLabs à partir du script avec tags (voir §4.2), envoyée en MP3. Voix française
+- **Voix off** : générée par l'API ElevenLabs à partir du script avec tags (voir §4.2). Voix française
   **sans accent québécois** : « Justin Doré - Documentary Narrator » (prise validée). On ne touche pas à la voix (gain seul).
 - **PAS de musique** (RAFF l'ajoute dans TikTok).
 - **Bruitages synthétisés en code** (pas, talons, toc à la porte, bips, pages, « bulle », scintillement, choc) : discrets,
@@ -98,13 +98,17 @@ Tout est écrit **à la 2e personne (« tu »)** : le spectateur EST le personna
 Écrire selon la formule §2 (135–150 mots, ~47 s de voix). Le faire valider par RAFF. Soigner les transitions entre
 paragraphes (une phrase-pont, ex. « Mais ce jour-là, ce n'est pas seulement le sien. ») : une coupure brutale lui déplaît.
 
-### 4.2 Voix (RAFF)
-Donner à RAFF le script avec des tags ElevenLabs v3 en tête de paragraphe, par ex. :
-`[fast-paced]` (accroche et faits), `[slowing down, softer]` (phrase-pont), `[calm]` (cœur), `[slowly]` (question finale).
-Il génère la voix et envoie le MP3 → `projects/<nom>/voice.mp3`. Les fichiers ElevenLabs ne se téléchargent pas
-depuis le conteneur (elevenlabsusercontent.com bloqué) : c'est toujours lui qui envoie.
+### 4.2 Voix (API ElevenLabs, automatique)
+Script avec tags de ton en tête de paragraphe (`[fast-paced]` accroche et faits, `[slowing down, softer]` phrase-pont,
+`[calm]` cœur, `[slowly]` question finale) dans `projects/<nom>/script_fr.txt`, puis :
+`python3 tools/elevenlabs_api.py voix projects/<nom>/script_fr.txt projects/<nom>/voice.mp3`
+(Justin Doré, `eleven_v4`, mp3_44100_128, ≈ 1 crédit par caractère). Écrit aussi `words.json` à partir des temps
+fournis par ElevenLabs. Lancer `credits` ou `--estimer` d'abord ; au-dessus de `--max` (1 000) le script refuse :
+demander l'accord de RAFF. Ne marche que sur l'environnement cloud « claude-tik-tok » (le proxy injecte la clé).
+Repli si l'API est inaccessible : RAFF génère dans ElevenLabs et envoie le MP3 → `projects/<nom>/voice.mp3`.
 
 ### 4.3 Alignement des mots
+Inutile si la voix vient de l'API (`words.json` déjà écrit) ; sinon :
 `python3 tools/aligner.py projects/<nom>/voice.mp3 projects/<nom>/script_fr.txt projects/<nom>/words.json`
 (Whisper/Hugging Face sont bloqués ; l'aligneur utilise les silences + noyaux syllabiques). Vérifier quelques temps.
 Si RAFF renvoie une autre prise plus tard : aligner la nouvelle (`words_v2.json`), mettre `VOICE_FILE`/`WORDS_FILE`
@@ -132,12 +136,13 @@ et un son « bulle » : verte = option A (ex. « TU TOQUES »), rouge = option B
 en majuscules. Elles restent **~3 s** (RAFF a demandé de raccourcir 4 s → 3 s), il regarde l'une puis l'autre. Voir
 `choix(T)` et la fin de `s_porte` dans `anim_full.py`.
 
-### 4.6 Bruits des personnages (ElevenLabs)
-Lister les moments (choc, rires, pleurs…), puis **générer moi-même** chaque bruit sur un seul flow ElevenLabs
-(`creative_generate_in_flow`, `node_type: sfx`, `eleven_text_to_sound_v3`, `generations_count: 1`, ~17 crédits chacun ;
-**demander l'accord de RAFF avant**). Prompts courts en anglais finissant par « close mic, no music », ex.
-`young man sharp shocked gasp, quick inhale of surprise, close mic, no music`. RAFF télécharge tout depuis le flow et
-envoie les MP3 → `projects/<nom>/bruits/`. Les découper et les placer dans `build_sfx()` / `clip()` (début, fin, fondu).
+### 4.6 Bruits des personnages (API ElevenLabs)
+Lister les moments (choc, rires, pleurs…) dans `projects/<nom>/bruits.json` :
+`[{"nom": "gasp", "prompt": "young man sharp shocked gasp, quick inhale of surprise, close mic, no music", "duree": 1.5}]`
+(prompts courts en anglais finissant par « close mic, no music »), puis
+`python3 tools/elevenlabs_api.py bruits projects/<nom>/bruits.json` → `projects/<nom>/bruits/<nom>.mp3`
+(`eleven_text_to_sound_v3`, ~17 crédits chacun ; un fichier déjà là n'est jamais régénéré). Annoncer le total à RAFF
+dans le même message que la planche. Les découper et les placer dans `build_sfx()` / `clip()` (début, fin, fondu).
 
 ### 4.7 Rendu
 ```
