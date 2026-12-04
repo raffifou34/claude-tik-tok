@@ -27,3 +27,4 @@
 - 2026-12-04 v6 : pluie = très léger bruit blanc (il n'a pas aimé les gouttes) ; bruits de personnages synthétisés en code (`tools/dessin/voix_synth.py` : choc, souffle, rires, soupir ému, reniflement, toux, sanglots, pleurs, soupir, respiration). Il a trouvé trop long de les générer lui-même dans ElevenLabs. Livrée : `mariage_anime_v6.mp4`.
 - 2026-12-04 v7 : bruits de personnages = fichiers ElevenLabs envoyés par RAFF (`projects/mariage_original/bruits/`, non versionnés), découpés et calés dans `anim_full.py` ; soupir du père et grande respiration absents. Livrée : `mariage_anime_v7.mp4`.
 - 2026-12-04 v8 : fin raccourcie de 1,3 s (cases affichées ~3 s). Livrée : `mariage_anime_v8.mp4` (50 s).
+- 2026-12-04 : v9 = v8 + appel à l'action final (doigt 👆 sur « + » puis cœur, sons, sans nombre de likes), incrusté par-dessus la v8 (calque transparent `cta()` de `anim_depart.py` décalé de +6,4 s).
