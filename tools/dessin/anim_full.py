@@ -13,7 +13,7 @@ import fonds as F   # scène de pluie + couloir (essai validé)
 
 P = AM.P
 VOICE = AM.VOICE
-END = 50.0
+END = 48.7   # fin raccourcie de 1,3 s (2026-12-04)
 SFX = []   # (temps, type, gain)
 
 def st(f, sw=4): return f'fill="{f}" stroke="{OL}" stroke-width="{sw}" stroke-linejoin="round"'
