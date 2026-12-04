@@ -473,7 +473,6 @@ def cta(T):
             a = -math.pi / 2 + (k - 2.5) * 0.45
             x, y = HX + 110 * p * math.cos(a), HY - 20 + 130 * p * math.sin(a)
             s += f'<path d="M0 10 C-22 -2 -16 -18 -7 -18 C-2 -18 0 -14 0 -12 C0 -14 2 -18 7 -18 C16 -18 22 -2 0 10Z" fill="#fe2c55" transform="translate({x:.0f} {y:.0f}) scale({1.4*(1-p)+.3:.2f})" opacity="{1-p:.2f}"/>'
-    s += txt(HX, HY + 85, '49,1 K', 34, '#fff', 'middle', f'stroke="{OL}" stroke-width="5" paint-order="stroke"')
     s += '</g>'
     # le doigt emoji : entre par le bas, appuie sur + puis sur le cœur, ressort
     fx, fy = keys(T, [(41.1, (1000.0 + ox, 1700.0)), (T1 - 0.1, (AX + 12, AY + 92)), (T1 + 0.25, (AX + 12, AY + 92)),

@@ -14,4 +14,4 @@
 - Fin de vidéo : le perso se retourne vers le spectateur, deux cases de choix au-dessus de sa tête (2026-12-03).
 - Pas de souffle/bruit blanc d'ambiance : il l'entend comme un défaut (2026-12-04). Pluie = gouttes, pas un souffle.
 - 2026-12-04 : procédé de « Le mariage » v8 validé comme **procédé standard pour toutes les vidéos** → skill `tiktok-dilemme` §4 et `tools/dessin/README.md`.
-- 2026-12-04 : RAFF veut un appel à l'action en fin de vidéo (doigt emoji qui appuie sur « + » abonnement puis le cœur, avec sons) : `cta(T)` dans `tools/dessin/anim_depart.py`, à reprendre dans les prochaines vidéos.
+- 2026-12-04 : RAFF veut un appel à l'action en fin de vidéo (doigt emoji qui appuie sur « + » abonnement puis le cœur, avec sons) : `cta(T)` dans `tools/dessin/anim_depart.py`, à reprendre dans les prochaines vidéos, SANS nombre de likes sous le cœur.
