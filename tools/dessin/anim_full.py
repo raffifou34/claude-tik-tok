@@ -337,14 +337,14 @@ def build_sfx():
     SFX.append((44.0, 'toc', 0.9))
     SFX.append((45.3, 'bulle', 0.3)); SFX.append((45.55, 'bulle', 0.3))
     # bruits des personnages (synthétisés, voix_synth.py), discrets sous la narration
-    for t, k in ((2.85, 'v_choc'), (4.3, 'v_souffle'), (7.7, 'v_rires'), (13.45, 'v_emue'), (16.0, 'v_renifle'), (18.55, 'v_toux'),
-                 (26.6, 'v_sanglots_h'), (30.6, 'v_pleure_f'), (33.6, 'v_soupir'), (42.15, 'v_respire')):
+    for t, k in ((2.85, 'v_choc'), (4.3, 'v_souffle'), (7.65, 'v_rires'), (13.45, 'v_emue'), (15.95, 'v_renifle'), (18.5, 'v_toux'),
+                 (26.55, 'v_sanglots_h'), (29.9, 'v_sanglots_h2'), (30.4, 'v_pleure_f'), (42.3, 'v_hesite')):
         SFX.append((t, k, 1.0))
 
 # niveau crête de chaque effet (la voix culmine vers 0,63) ; multiplié par le gain de l'événement
 SFX_LEVEL = dict(pas=.22, talon=.16, pas_mouille=.18, pas_bois=.28, toc=.42, bip=.12, page=.2, bulle=.2, scintille=.22,
-                 v_choc=.3, v_souffle=.2, v_rires=.2, v_emue=.2, v_renifle=.2, v_toux=.22, v_sanglots_h=.22, v_pleure_f=.2,
-                 v_soupir=.2, v_respire=.18,
+                 v_choc=.3, v_souffle=.2, v_rires=.3, v_emue=.2, v_renifle=.2, v_toux=.22, v_sanglots_h=.4, v_pleure_f=.38,
+                 v_soupir=.2, v_respire=.18, v_sanglots_h2=.32, v_hesite=.14,
                  choc=.32, chute_tel=.28, agrippe=.22, tissu=.2, grince=.15)
 
 def synth(out_wav, dur):
@@ -376,8 +376,18 @@ def synth(out_wav, dur):
         'tissu': lambda: lp(noise(.9), .1) * np.hanning(int(.9*sr)) * 1.0,
         'grince': lambda: np.sin(2*np.pi*np.cumsum(260 + 60*np.sin(np.linspace(0, 14, int(.8*sr))))/sr) * np.hanning(int(.8*sr)) * .25,
     }
-    import voix_synth
-    lib.update(voix_synth.BRUITS)
+    # bruits des personnages : fichiers ElevenLabs envoyés par RAFF (projects/mariage_original/bruits), découpés ici
+    def clip(name, a, b, fade=.08):
+        raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(a), '-t', str(b - a), '-i', os.path.join(P, 'bruits', name),
+                              '-ac', '1', '-ar', str(sr), '-f', 's16le', '-'], capture_output=True, check=True).stdout
+        x = np.frombuffer(raw, np.int16).astype(float) / 32768
+        k = min(len(x), int(fade * sr)); x[-k:] *= np.linspace(1, 0, k); x[:200] *= np.linspace(0, 1, 200)
+        return x
+    lib.update({'v_choc': lambda: clip('gasp.mp3', 0, .7), 'v_souffle': lambda: clip('exhale.mp3', .6, 1.45),
+                'v_rires': lambda: clip('young_couple_laugh.mp3', .6, 2.85, .3), 'v_emue': lambda: clip('women_happy_sigh.mp3', 0, 1.45),
+                'v_renifle': lambda: clip('old_man_sniffle.mp3', .65, 2.0), 'v_toux': lambda: clip('eldery_weak_cough.mp3', 0, 1.65),
+                'v_sanglots_h': lambda: clip('man_crying.mp3', .55, 2.4, .2), 'v_sanglots_h2': lambda: clip('man_crying.mp3', 4.3, 5.5, .2),
+                'v_pleure_f': lambda: clip('woman_cry.mp3', 0, 3.25, .3), 'v_hesite': lambda: clip('gasp_2.mp3', 0, .65)})
     for t, kind, g in SFX:
         x = lib[kind](); x = x / (np.max(np.abs(x)) + 1e-9)
         add(t, x, g * SFX_LEVEL.get(kind, 0.3))
