@@ -15,3 +15,4 @@
 - 2026-12-04 : les vidéos de moins de 45 s marchent mieux (constat RAFF) → ~125 mots, voix ~41 s + outro.
 - Une petite animation « carte vue du ciel » (avion qui traverse) donne du dynamisme quand un lieu lointain est cité.
 - 2026-12-05 : RAFF trouve un dilemme « doux » trop faible : il veut des enjeux de **vie ou de mort** et une **promesse qu'on tient ou qu'on rompt** (« ça fait des vues »).
+- 2026-12-05 : il veut aussi des situations **complexes** (torts partagés, plusieurs couches) et **valider le script avant** toute planche ou code : proposer 2-3 scripts d'abord.
