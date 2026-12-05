@@ -129,6 +129,11 @@ def perso_profil(name, x, y, scale=1.0, expr='neutre', facing=1, pose=None, **ov
         s += f'<path d="M-30 124 Q-44 150 -26 166" fill="none" stroke="{OL}" stroke-width="3"/>'
         s += f'<path d="M24 140 L28 176" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>'
         s += f'<path d="M8 206 L36 206 L34 234 L8 234Z" fill="{c["top_sh"]}" stroke="{OL}" stroke-width="2.2"/>'
+    if c.get('vest'):
+        for yy in (186, 214):
+            s += f'<path d="M-37 {yy} L37 {yy}" stroke="#d8dde3" stroke-width="10"/>'
+    if c.get('belly'):
+        s += f'<path d="M20 170 Q62 210 30 250 L20 250Z" {_st(t)}/>'
     if c.get('suit'):
         s += f'<path d="M18 126 L36 132 L30 180Z" fill="#f4f4f4" stroke="{OL}" stroke-width="2.4"/><path d="M28 136 L36 176" stroke="#2a2f45" stroke-width="8"/>'
     s += _limb(4, 236, tf, ta, 50, 52, 30, lg, sh, 0, foot=True)

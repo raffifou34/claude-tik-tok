@@ -26,6 +26,12 @@ CAST = {
                 legs='#43464e', shoes='#2a2220', skin='#f0c4a4'),
  'pere_ami': dict(hair='#6a4a2a', hair_style='degarni', top='#5a7a9a', top_sh='#4a6888', beard=True,
                 legs='#3a3d44', shoes='#4a3426', skin='#e9b993'),
+ 'patron': dict(hair='#2a2220', hair_style='court', top='#3a4a6a', top_sh='#2e3c58', suit=True,
+                legs='#2e3442', shoes='#1f1a1a', skin='#e9b993'),
+ 'michel': dict(hair='#cfcfcf', hair_style='degarni', top='#f08a24', top_sh='#d4721a', vest=True, beard=True,
+                legs='#3a4a6a', shoes='#5a3a26', skin='#f0c4a4', old=True),
+ 'copine': dict(hair='#3a2418', hair_style='queue', top='#5fb3a8', top_sh='#4a9a90', belly=True, legs='#4a5a8a',
+                shoes='#f2f2f2', skin='#f2c4a2', lashes=True),
  'maman':  dict(hair='#8a6a55', hair_style='queue', top='#d98a9a', top_sh='#c27080', legs='#5a5a7a',
                 shoes='#7a4a3a', skin='#f2c4a2', lashes=True),
 }
@@ -147,6 +153,13 @@ def body(c, back=False, arms='bas', P=None):
     # torse
     s += f'<path d="M-46 128 Q-54 130 -52 160 L-46 244 Q0 252 46 244 L52 160 Q54 130 46 128 Q0 118 -46 128Z" {_st(t)}/>'
     s += f'<path d="M20 132 Q40 190 42 244 Q46 244 46 244 L52 160 Q54 130 46 128Z" fill="{ts}" opacity=".6"/>'
+    if c.get('vest'):   # gilet haute visibilité : bandes réfléchissantes
+        for y in (186, 214):
+            s += f'<path d="M-49 {y} L49 {y}" stroke="#d8dde3" stroke-width="10"/>'
+        if not back:
+            s += f'<path d="M0 128 L0 246" stroke="{OL}" stroke-width="2.4"/><path d="M-22 124 L0 150 L22 124" fill="#efe9dc" stroke="{OL}" stroke-width="2.4"/>'
+    if c.get('belly') and not back:
+        s += f'<path d="M-36 176 Q-40 250 0 252 Q42 250 38 176 Q0 168 -36 176Z" {_st(t)}/><path d="M18 184 Q34 214 22 244" fill="none" stroke="{ts}" stroke-width="5" opacity=".7"/>'
     if c.get('hood') and not back:
         s += f'<path d="M-34 124 Q0 150 34 124" fill="none" stroke="{OL}" stroke-width="3"/>'
         for sx in (-1, 1):
