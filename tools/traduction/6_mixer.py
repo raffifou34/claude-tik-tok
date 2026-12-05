@@ -119,5 +119,5 @@ print("volume intégré :", [l.strip() for l in lufs.splitlines() if l.strip().s
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", OUT, "-ac", "1", "-ar", "16000", f"{D}/.final16.wav"], check=True)
 from faster_whisper import WhisperModel
 a = np.frombuffer(wave.open(f"{D}/.final16.wav").readframes(10**9), np.int16).astype(np.float32) / 32768
-segs, _ = WhisperModel("medium", compute_type="int8").transcribe(a, language="fr", beam_size=5)
+segs, _ = WhisperModel("medium", compute_type="int8").transcribe(a, language=os.environ.get("LANGUE", "fr"), beam_size=5)
 print("transcription du mix final :\n", " ".join(s.text.strip() for s in segs))

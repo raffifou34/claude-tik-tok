@@ -41,7 +41,7 @@ if not os.path.exists(f"{D}/words_fr_raw.json"):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{D}/voice_fr_raw.mp3", "-ac", "1", "-ar", "16000", f"{D}/.vfr16.wav"], check=True)
     from faster_whisper import WhisperModel
     a = np.frombuffer(wave.open(f"{D}/.vfr16.wav").readframes(10**9), np.int16).astype(np.float32) / 32768
-    segs, _ = WhisperModel("small", compute_type="int8").transcribe(a, language="fr", word_timestamps=True)
+    segs, _ = WhisperModel("small", compute_type="int8").transcribe(a, language=os.environ.get("LANGUE", "fr"), word_timestamps=True)
     json.dump([[round(w.start, 3), round(w.end, 3), w.word.strip()] for s in segs for w in s.words],
               open(f"{D}/words_fr_raw.json", "w"), ensure_ascii=False)
 
