@@ -17,3 +17,4 @@
 - 2026-12-05 : RAFF trouve « nul » un dilemme travail sans enjeu vital ; il veut de la vie ou de la mort et une promesse tenue ou rompue.
 - 2026-12-05 : voix jugées « plates, pas engageantes » → tags ElevenLabs expressifs à chaque phrase ([urgent], [whispers], [voice breaking], [crying softly], [sighs], [pause]…), points de suspension, mots clés en MAJUSCULES, stabilité « Creative ».
 - 2026-12-05 : changements de ton trop brutaux = décrochage. Une seule courbe émotionnelle qui monte et descend PROGRESSIVEMENT (jamais urgent → chuchoté d'un coup), avec des tags intermédiaires ([slowing down], [softer], [gradually building intensity]).
+- 2026-12-05 : rythme de la voix = début RAPIDE (accroche, [fast-paced]), puis débit NORMAL tout le long ([normal pace] + émotion), seule la question finale lente. Peu de « … » (ils ralentissent).
