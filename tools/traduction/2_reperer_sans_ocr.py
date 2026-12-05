@@ -4,10 +4,15 @@
 Bandes verticales codées pour une source 576×1024 : à adapter. Config : "keep_solid": false (lettres grasses en basse déf)."""
 # Détecteur de sous-titres incrustés (lettres blanches épaisses à contour sombre), remplace easyocr indisponible.
 # Sortie au format ocr.json : seules les lignes de sous-titres, texte "CAP".
-import cv2, json, sys, numpy as np
+import cv2, json, sys, itertools, numpy as np
+_ID = itertools.count()  # libellés uniques : 5_montage recolle les boîtes dont le texte se termine pareil
 D = sys.argv[1]; SPLIT = int(sys.argv[2])  # image où les sous-titres montent (écran partagé)
+BANDS = [tuple(map(int, b.split(":"))) for b in sys.argv[3].split(",")] if len(sys.argv) > 3 else None  # "y0:y1,..." bandes fixes
 def detect(f, i):
+    if BANDS: return [b for y0, y1 in BANDS for b in detect_band(f, y0, y1)]
     y0, y1 = (620, 730) if i < SPLIT else (430, 540)
+    return detect_band(f, y0, y1)
+def detect_band(f, y0, y1):
     band = f[y0:y1]; mn = band.min(2); mx = band.max(2).astype(int)
     white = ((mn > 200) & (mx - mn < 40)).astype(np.uint8)
     dark = (mx < 90).astype(np.uint8)
@@ -31,7 +36,7 @@ def detect(f, i):
         bx = [x + xs.min(), y0 + y + ys.min(), x + xs.max(), y0 + y + ys.max()]
         if bx[3] - bx[1] < 22: continue
         if abs((bx[0] + bx[2]) / 2 - 288) > 120: continue
-        boxes.append([int(v) for v in bx] + ["CAP", 0.9])
+        boxes.append([int(v) for v in bx] + [f"C{next(_ID)}", 0.9])
     return boxes
 cap = cv2.VideoCapture(f"{D}/video.mp4"); out = {}; i = 0
 while True:
