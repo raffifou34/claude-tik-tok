@@ -21,9 +21,10 @@ class _NoVoice:
 VOICE = Voice(os.path.join(P, VOICE_FILE)) if os.path.exists(os.path.join(P, VOICE_FILE)) else _NoVoice()
 
 # ---------------------------------------------------------------- instants clés (s)
-K = dict(
-    soeur=0.0, leo=2.0, promesse=4.4, quote=6.0, quote_end=8.6, escalier=9.0, failli=12.0, sobre=14.0, recup=16.4, soir=18.0,
-    juge=20.6, verite=23.6, perd=26.4, mens=29.0, rechute=31.0, final=34.6, turn=37.0, q_end=39.6, cases=39.8, cta=40.2, end=43.3)
+K = dict(   # calé sur words.json (voix du 2026-12-05, 37,95 s)
+    juge=0.0, leo=2.3, soeur=4.75, promesse=7.0, quote=9.25, quote_end=11.0, escalier=11.25, failli=14.38, sobre=15.75, recup=17.9,
+    soir=19.3, question=21.5, dq=22.95, dq_end=24.1, verite=24.5, perd=27.34, mens=28.6, rechute=30.86,
+    final=34.0, turn=35.4, q_end=37.75, cases=37.95, cta=38.35, end=41.5)
 END = K['end']
 SFX = []
 
@@ -192,11 +193,11 @@ def s_juge(T):
     s += f'<g transform="rotate(-3 540 900)"><rect x="160" y="420" width="760" height="980" fill="#000" opacity=".25" transform="translate(12 16)"/><rect x="160" y="420" width="760" height="980" {st("#fffdf4",5)}/>'
     s += txt(540, 540, 'TRIBUNAL', 70, '#3f5a8a') + txt(540, 600, 'JUGE AUX AFFAIRES FAMILIALES', 30, '#5a5d66')
     s += f'<circle cx="540" cy="720" r="70" fill="none" stroke="#3f5a8a" stroke-width="6"/><path d="M540 670 L540 770 M490 700 L590 700 M490 700 L470 740 L510 740Z M590 700 L570 740 L610 740Z" fill="none" stroke="#3f5a8a" stroke-width="5"/>'
-    a = seg(u, .3, .7); b = seg(u, 1.0, 1.4)
+    a = seg(u, .1, .4); b = seg(u, .9, 1.2)
     s += f'<g opacity="{a:.2f}">' + txt(540, 900, 'AUDIENCE', 60, '#2b2320') + txt(540, 980, 'DEMAIN · 9 H', 64, '#d94f4f') + '</g>'
     s += f'<g opacity="{b:.2f}">' + txt(540, 1110, 'Garde de Léo', 50, '#2b2320') + txt(540, 1190, 'Témoin : toi', 46, '#5a5d66') + '</g>'
     s += ''.join(f'<path d="M240 {1260+k*30} l{600-k*90} 0" stroke="#bbb" stroke-width="5"/>' for k in range(4)) + '</g>'
-    cx, cy, z = keys(u, [(0, (540.0, 700.0, 1.4)), (1.0, (540.0, 880.0, 1.05)), (3.2, (540.0, 900.0, 1.15))])
+    cx, cy, z = keys(u, [(0, (540.0, 980.0, 2.2)), (0.5, (540.0, 860.0, 1.0)), (1.6, (540.0, 900.0, 1.08)), (2.6, (540.0, 1000.0, 1.3))])
     return font() + camera(s, cx, cy, z)
 
 # ---------------------------------------------------------------- tribunal (commun aux deux options et à la fin)
@@ -206,6 +207,18 @@ def salle(t):
     s += f'<rect x="300" y="160" width="480" height="300" rx="10" {st("#7a4e32",5)}/><path d="M540 220 L540 400 M480 400 L600 400 M420 260 L660 260 M420 260 L380 340 L460 340Z M660 260 L620 340 L700 340Z" fill="none" stroke="#e7c66a" stroke-width="9" stroke-linejoin="round"/><path d="M380 340 Q420 380 460 340 M620 340 Q660 380 700 340" fill="#e7c66a" stroke="#e7c66a" stroke-width="6"/>'
     s += f'<rect x="-480" y="200" width="160" height="1000" fill="#3f5a8a"/><rect x="1240" y="200" width="160" height="1000" fill="#3f5a8a"/>'
     return s
+
+def s_question(T):
+    u = T - K['question']
+    s = salle(u)
+    s += perso('directeur', 540, 560, 1.5, expr='neutre', look=keys(T, [(K['dq'] - .2, 0.0), (K['dq'], -8.0)]), pose=dict(blink=blink(u, .5), mouth=talk(T, K['dq'], K['dq_end']), head=-3 + 2 * math.sin(u), noshadow=True), **JUGE)
+    s += f'<rect x="200" y="880" width="680" height="320" {st("#7a4e32",5)}/><rect x="180" y="860" width="720" height="40" {st("#8a5a3c",4)}/>'
+    hit = seg(T, K['question'] + .1, K['question'] + .2) * (1 - seg(T, K['question'] + .25, K['question'] + .4))
+    s += f'<g transform="translate(700 850) rotate({-30 + 30*hit:.0f})"><rect x="-14" y="-10" width="28" height="90" fill="#6b4630"/><rect x="-50" y="-40" width="100" height="44" rx="8" {st("#8a5a3c",4)}/></g>'
+    s += perso('heros', 200, 900, 1.9, expr='choc' if T > K['dq_end'] - .4 else 'triste', look=8, pose=dict(blink=blink(u, 1.1), head=4, lookY=-4, arm_l=(14, 6), arm_r=(14, 6), bob=1.2 * math.sin(u * 1.7)))
+    s += papa(880, 900, 1.9, 'neutre', u, look=-8, pose=dict(head=-4, lookY=-2, arm_l=(14, 6), arm_r=(14, 6), bob=1.2 * math.sin(u * 1.4)))
+    cx, cy, z = keys(T, [(K['question'], (540.0, 1000.0, 1.0)), (K['dq'] - .3, (540.0, 820.0, 1.3)), (K['dq_end'] - .4, (300.0, 900.0, 1.5)), (K['verite'] + .2, (290.0, 900.0, 1.55))])
+    return camera(s, cx, cy, z)
 
 def s_verite(T):
     u = T - K['verite']
@@ -327,9 +340,9 @@ def cta(T):
     s += f'<text x="{fx:.0f}" y="{fy:.0f}" font-size="{110*(1-0.15*press):.0f}" text-anchor="middle" font-family="Noto Color Emoji">👆</text>'
     return s + '</g>'
 
-SCENES = [(K['soeur'], K['leo'] + .15, s_tombe), (K['leo'], K['promesse'] + .15, s_leo), (K['promesse'], K['escalier'] + .15, s_promesse), (K['escalier'], K['sobre'] + .15, s_escalier),
-          (K['sobre'], K['soir'] + .15, s_sobre), (K['soir'], K['juge'] + .15, s_soir), (K['juge'], K['verite'] + .15, s_juge), (K['verite'], K['mens'] + .15, s_verite),
-          (K['mens'], K['final'] + .15, s_mens), (K['final'], END, s_final)]
+SCENES = [(K['juge'], K['leo'] + .15, s_juge), (K['leo'], K['soeur'] + .15, s_leo), (K['soeur'], K['promesse'] + .15, s_tombe), (K['promesse'], K['escalier'] + .15, s_promesse),
+          (K['escalier'], K['sobre'] + .15, s_escalier), (K['sobre'], K['soir'] + .15, s_sobre), (K['soir'], K['question'] + .15, s_soir), (K['question'], K['verite'] + .15, s_question),
+          (K['verite'], K['mens'] + .15, s_verite), (K['mens'], K['final'] + .15, s_mens), (K['final'], END, s_final)]
 XF = 0.22
 
 def frame(T):
@@ -357,7 +370,7 @@ def build_sfx():
     SFX.append((K['failli'], 'sirene', 0.25))
     SFX.append((K['sobre'] + .55, 'pop', 0.25)); SFX.append((K['sobre'] + .6, 'ding', 0.2))
     SFX.append((K['juge'] + .05, 'papier', 0.35))
-    SFX.append((K['verite'] + .05, 'marteau', 0.35)); SFX.append((K['perd'] + .5, 'marteau', 0.3))
+    SFX.append((K['question'] + .2, 'marteau', 0.35)); SFX.append((K['perd'] + .5, 'marteau', 0.3))
     SFX.append((K['rechute'] + .1, 'verre', 0.3))
     SFX.append((K['cases'], 'bulle', 0.3)); SFX.append((K['cases'] + .25, 'bulle', 0.3))
     SFX.append((K['cta'] + .75, 'tap', 0.4)); SFX.append((K['cta'] + .8, 'pop', 0.35))
@@ -421,7 +434,7 @@ def synth(out_wav, dur):
 def planche(out, work):
     from PIL import Image
     os.makedirs(work + '/psvg', exist_ok=True); os.makedirs(work + '/ppng', exist_ok=True)
-    TS = [0.3, 3.0, 7.2, 10.0, 12.8, 15.2, 17.2, 19.4, 22.0, 25.0, 27.4, 30.0, 32.4, 35.6, 38.4, 41.4]
+    TS = [0.6, 3.2, 5.6, 9.8, 13.0, 14.9, 18.4, 20.4, 23.4, 26.0, 28.0, 29.8, 32.4, 35.0, 37.0, 40.6]
     for i, T in enumerate(TS):
         open(f'{work}/psvg/{i:02d}.svg', 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{frame(T)}</svg>')
     subprocess.run(['node', os.path.join(HERE, 'render_all.js'), work + '/psvg', work + '/ppng'], check=True)
