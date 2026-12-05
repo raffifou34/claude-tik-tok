@@ -20,6 +20,12 @@ CAST = {
                 shoes='#4a3426', skin='#f0c4a4', glasses=True, cane=True, old=True),
  'frere':  dict(hair='#5a3520', hair_style='court', top='#3f9a6a', top_sh='#2f7d55', hood=True,
                 legs='#2f4a7a', shoes='#f2f2f2', skin=SKIN),
+ 'ami':    dict(hair='#d9a441', hair_style='court', top='#e0773a', top_sh='#c45f28', hood=True,
+                legs='#2f3a4a', shoes='#f2f2f2', skin='#f2c2a0'),
+ 'directeur': dict(hair='#9a9a9a', hair_style='degarni', top='#4a4d55', top_sh='#3a3d44', suit=True, glasses=True,
+                legs='#43464e', shoes='#2a2220', skin='#f0c4a4'),
+ 'pere_ami': dict(hair='#6a4a2a', hair_style='degarni', top='#5a7a9a', top_sh='#4a6888', beard=True,
+                legs='#3a3d44', shoes='#4a3426', skin='#e9b993'),
  'maman':  dict(hair='#8a6a55', hair_style='queue', top='#d98a9a', top_sh='#c27080', legs='#5a5a7a',
                 shoes='#7a4a3a', skin='#f2c4a2', lashes=True),
 }
