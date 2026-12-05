@@ -336,7 +336,7 @@ def plaques(f, s):
 
 # ---------------------------------------------------------------- buttons (white text on a coloured pill, tracked from OCR)
 BC = cfg.get("buttons")
-BUTTONS = [(it["fr"], make_track(it["en"], BC["from_frame"])) for it in BC["items"]] if BC else []
+BUTTONS = [(it["fr"], make_track(it["en"], it.get("from", BC["from_frame"]))) for it in BC["items"]] if BC else []
 def buttons(f, s):
     for fr, track in BUTTONS:
         b = track(s)
@@ -345,16 +345,18 @@ def buttons(f, s):
         ex0, ey0, ex1, ey1 = max(x0 - pad, 0), max(y0 - pad, 0), min(x1 + pad, W), min(y1 + pad, H)
         if ex1 - ex0 < 6 or ey1 - ey0 < 4: continue
         roi = f[ey0:ey1, ex0:ex1]
-        text = roi.min(2) > 170  # white letters
-        if not text.any() or text.all(): continue
-        col = np.median(roi[~text], axis=0)
-        roi[:] = col.astype(np.uint8)  # the pill is a flat colour: repaint it under the old letters
+        col = np.median(roi.reshape(-1, 3), axis=0)  # the pill is a flat colour
+        lum = roi.max(2).astype(int); c = np.percentile(lum, 99) - col.max()  # letter contrast (low while fading in)
+        if c < 25: continue  # no letters visible yet
+        text = lum - col.max() > max(8, 0.4 * c)
+        alpha = float(np.clip((c - 22) / 50, 0, 1))  # fade-in: draw the new label as transparent as the old one
+        roi[:] = col.astype(np.uint8)  # repaint the pill under the old letters
         cap_h = (y1 - y0) * 0.62; fnt = get_font(TITLE_FONT, cap_h / 0.73)
         l, t, r, bb = fnt.getbbox(fr); tw = r - l; target = (x1 - x0) * 1.02
         if tw > target: fnt = get_font(TITLE_FONT, cap_h / 0.73 * target / tw); l, t, r, bb = fnt.getbbox(fr); tw = r - l
         im = Image.fromarray(cv2.cvtColor(f, cv2.COLOR_BGR2RGB)); d = ImageDraw.Draw(im)
         d.text(((x0 + x1) / 2 - tw / 2 - l, (y0 + y1) / 2 - (bb + t) / 2), fr, font=fnt, fill=(255, 255, 255))
-        f[:] = cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR)
+        f[:] = (cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR) * alpha + f * (1 - alpha)).astype(np.uint8) if alpha < 0.98 else cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR)
 
 # ---------------------------------------------------------------- per source frame
 def process(f, s):
