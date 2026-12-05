@@ -129,7 +129,7 @@ def erase_captions(f, s):
     # big solid white shapes crossed by the caption (clock face, paper) are scenery, not letters: keep them
     n_, lab_, st_, _ = cv2.connectedComponentsWithStats(mask)
     ch = np.median([b[3] - b[1] for b in bx])
-    for c in range(1, n_):
+    for c in range(1, n_ if not CC.get("keep_solid") is False else 1):  # "keep_solid": false = bold letters on low-res sources
         x, y, w, h, a = st_[c]
         if (a > 0.35 * ch * ch and a > 0.55 * w * h) or (w > 1.5 * ch and h < 0.35 * ch): mask[lab_ == c] = 0  # + thin lines
     for it in cfg.get("erase", []):  # manual zones: {"frames": [a, b], "roi": [x0, y0, x1, y1]} (letters OCR missed)
