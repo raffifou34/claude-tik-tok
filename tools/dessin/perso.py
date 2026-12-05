@@ -38,6 +38,10 @@ CAST = {
                 shoes='#ffd23f', skin=SKIN, lashes=True),
  'maman_malade': dict(hair='#8a6a55', hair_style='court', scarf='#c27080', top='#bcd3e6', top_sh='#a3bfd6', legs='#bcd3e6',
                 shoes='#f2f2f2', skin='#efd2be', lashes=True),
+ 'karim':  dict(hair='#1f1a1a', hair_style='court', top='#d94f4f', top_sh='#b83a3a', hood=True,
+                legs='#2f3a4a', shoes='#f2f2f2', skin='#d9a27a'),
+ 'mere_karim': dict(hair='#2a1a14', hair_style='queue', top='#8a5a9a', top_sh='#734882', legs='#3a3d55',
+                shoes='#5a3a26', skin='#d9a27a', lashes=True),
  'maman':  dict(hair='#8a6a55', hair_style='queue', top='#d98a9a', top_sh='#c27080', legs='#5a5a7a',
                 shoes='#7a4a3a', skin='#f2c4a2', lashes=True),
 }
