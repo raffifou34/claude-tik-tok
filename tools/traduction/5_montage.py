@@ -376,7 +376,7 @@ def chunks(words, maxw, maxc):
     for w in words:
         if cur and len(" ".join(x[2] for x in cur + [w])) > maxc: out.append(cur); cur = []
         cur.append(w)
-        if len(cur) >= maxw or w[2][-1:] in ".,?!…»:;": out.append(cur); cur = []
+        if len(cur) >= maxw or w[2][-1:] in ".,?!…»:;“”\"–—": out.append(cur); cur = []
     if cur: out.append(cur)
     res = []
     for i, c in enumerate(out):
