@@ -22,10 +22,10 @@ VOICE = Voice(os.path.join(P, VOICE_FILE)) if os.path.exists(os.path.join(P, VOI
 
 # ---------------------------------------------------------------- instants clés (s)
 K = dict(
-    exam=0.0, phone=1.3, vu=4.3,                 # « …tu es le seul à l'avoir vu » : choc
-    bourse=6.45, maison=10.05, cour=12.55, souv=14.95, quote=19.5, quote_end=21.8,
-    convoc=22.15, pere=25.35, lui_aussi=28.9, parler=30.85, perds=33.2, taire=34.55, ranges=36.6,
-    couloir=38.25, turn=38.9, q_end=41.0, cases=41.2, cta=41.6, end=44.6)
+    exam=0.0, phone=1.1, vu=4.33,                # « …tu es le seul à l'avoir vu » : choc
+    bourse=4.85, maison=7.2, cour=9.25, souv=11.5, quote=16.4, quote_end=17.6,
+    convoc=18.1, pere=21.1, lui_aussi=24.5, parler=26.25, perds=28.5, taire=30.0, ranges=32.5,
+    couloir=34.3, turn=36.9, q_end=39.0, cases=39.2, cta=39.6, end=42.7)
 END = K['end']
 SFX = []
 
@@ -118,7 +118,7 @@ def s_examen(T):
         s += ''.join(f'<rect x="-20" y="{-40+k*14}" width="{40 if k%2 else 30}" height="6" fill="#fff"/>' for k in range(5)) + '</g>'
         s += f'<ellipse cx="800" cy="{py-30:.0f}" rx="120" ry="80" fill="#7fd4ff" opacity="{0.25*ph:.2f}"/>'
     cx, cy, z = keys(u, [(0, (560.0, 900.0, 1.7)), (0.6, (560.0, 920.0, 1.0)), (1.2, (600.0, 960.0, 1.05)), (2.0, (780.0, 1000.0, 1.75)),
-                         (3.6, (790.0, 990.0, 1.85)), (K['vu'] - .2, (360.0, 900.0, 1.7)), (K['vu'] + .2, (340.0, 880.0, 2.0)), (6.6, (340.0, 880.0, 2.1))])
+                         (3.6, (790.0, 990.0, 1.85)), (K['vu'] - .2, (360.0, 900.0, 1.7)), (K['vu'] + .2, (340.0, 880.0, 2.0)), (K['bourse'] + .2, (340.0, 880.0, 2.1))])
     return camera(s, cx, cy, z)
 
 # ---------------------------------------------------------------- 2. l'affiche de la bourse (6.45 - 10.2)
@@ -349,7 +349,7 @@ def s_taire(T):
     s = cour(u + 3)
     s += f'<rect x="300" y="1000" width="420" height="230" rx="6" {st("#c8955a",5)}/><rect x="330" y="1020" width="360" height="190" fill="#fffdf4"/>' + txt(510, 1085, 'BOURSE', 46, '#3f5a8a') + txt(510, 1160, 'ACCORDÉE', 40, '#3fae5a')
     jump = abs(math.sin(u * 5)) * (1 - seg(T, K['ranges'] + .4, K['ranges'] + .8))
-    s += perso('ami', 760, 780 - 70 * jump, 1.9, expr='joie', look=-4, pose=dict(blink=blink(u, .3), head=4 * math.sin(u * 5), arm_l=(160, 10), arm_r=(150, 20), noshadow=True))
+    s += perso('ami', 760, 780 - 70 * jump, 1.9, expr='sourire', look=-4, pose=dict(blink=blink(u, .3), head=4 * math.sin(u * 5), arm_l=(160, 10), arm_r=(150, 20), noshadow=True))
     s += shadow(760, 780 + 342 * 1.9, 150 * (1 - .3 * jump))
     s += f'<g transform="translate(800 {780 - 70*jump + 30:.0f}) rotate({10*math.sin(u*5):.0f})"><rect x="-60" y="-40" width="120" height="80" {st("#ffffff",3)}/><path d="M-60 -40 L0 6 L60 -40" fill="none" stroke="{OL}" stroke-width="3"/></g>'
     for k in range(14):
@@ -456,7 +456,7 @@ def cta(T):
     s += f'<text x="{fx:.0f}" y="{fy:.0f}" font-size="{110*(1-0.15*press):.0f}" text-anchor="middle" font-family="Noto Color Emoji">👆</text>'
     return s + '</g>'
 
-SCENES = [(K['exam'], 6.6, s_examen), (K['bourse'], K['maison'] + .15, s_bourse), (K['maison'], K['cour'] + .15, s_maison), (K['cour'], K['souv'] + .15, s_cour),
+SCENES = [(K['exam'], K['bourse'] + .15, s_examen), (K['bourse'], K['maison'] + .15, s_bourse), (K['maison'], K['cour'] + .15, s_maison), (K['cour'], K['souv'] + .15, s_cour),
           (K['souv'], K['convoc'] + .15, s_souvenir), (K['convoc'], K['pere'] + .15, s_convoc), (K['pere'], K['parler'] + .15, s_pere),
           (K['parler'], K['taire'] + .15, s_parler), (K['taire'], K['couloir'] + .15, s_taire), (K['couloir'], END, s_couloir)]
 XF = 0.22
@@ -544,7 +544,7 @@ def synth(out_wav, dur):
 def planche(out, work):
     from PIL import Image
     os.makedirs(work + '/psvg', exist_ok=True); os.makedirs(work + '/ppng', exist_ok=True)
-    TS = [0.3, 2.6, 5.2, 8.0, 11.8, 14.4, 17.5, 20.5, 23.6, 27.0, 30.0, 32.0, 34.0, 36.0, 38.0, 42.8]
+    TS = [0.3, 2.6, 4.5, 6.3, 8.5, 10.6, 13.5, 16.8, 19.5, 22.5, 25.5, 27.5, 29.4, 31.2, 33.5, 41.4]
     for i, T in enumerate(TS):
         open(f'{work}/psvg/{i:02d}.svg', 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{frame(T)}</svg>')
     subprocess.run(['node', os.path.join(HERE, 'render_all.js'), work + '/psvg', work + '/ppng'], check=True)
