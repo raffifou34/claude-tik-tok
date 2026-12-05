@@ -32,6 +32,12 @@ CAST = {
                 legs='#3a4a6a', shoes='#5a3a26', skin='#f0c4a4', old=True),
  'copine': dict(hair='#3a2418', hair_style='queue', top='#5fb3a8', top_sh='#4a9a90', belly=True, legs='#4a5a8a',
                 shoes='#f2f2f2', skin='#f2c4a2', lashes=True),
+ 'medecin': dict(hair='#3a2a20', hair_style='court', top='#f4f6f8', top_sh='#d9e0e6', coat=True, glasses=True,
+                legs='#5a8ab0', shoes='#f2f2f2', skin='#e9b993'),
+ 'petite': dict(hair='#7a4a2a', hair_style='queue', top='#ff8fb0', top_sh='#e57396', legs='#4a6aa8',
+                shoes='#ffd23f', skin=SKIN, lashes=True),
+ 'maman_malade': dict(hair='#8a6a55', hair_style='court', scarf='#c27080', top='#bcd3e6', top_sh='#a3bfd6', legs='#bcd3e6',
+                shoes='#f2f2f2', skin='#efd2be', lashes=True),
  'maman':  dict(hair='#8a6a55', hair_style='queue', top='#d98a9a', top_sh='#c27080', legs='#5a5a7a',
                 shoes='#7a4a3a', skin='#f2c4a2', lashes=True),
 }
@@ -116,6 +122,9 @@ def head(c, expr='neutre', back=False, look=0, P=None):
     elif hs == 'degarni':
         for sx in (-1, 1):
             s += f'<path d="M{56*sx} 80 Q{66*sx} 46 {44*sx} 30 Q{48*sx} 56 {46*sx} 80Z" {_st(h)}/>'
+    if c.get('scarf'):   # foulard (traitement)
+        s += f'<path d="M-62 70 Q-70 -2 0 -2 Q70 -2 62 70 Q56 34 0 30 Q-56 34 -62 70Z" {_st(c["scarf"])}/>'
+        s += f'<path d="M-40 14 Q0 4 34 12" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="7" stroke-linecap="round"/>'
     if c.get('beard'):
         s += f'<path d="M-55 74 Q-52 122 0 124 Q52 122 55 74 Q46 104 26 110 Q0 116 -26 110 Q-46 104 -55 74Z" {_st(h, 2.4)}/>'
         s += f'<path d="M-15 97 Q0 91 15 97 Q8 100 0 98 Q-8 100 -15 97Z" fill="{h}"/>'
@@ -153,6 +162,10 @@ def body(c, back=False, arms='bas', P=None):
     # torse
     s += f'<path d="M-46 128 Q-54 130 -52 160 L-46 244 Q0 252 46 244 L52 160 Q54 130 46 128 Q0 118 -46 128Z" {_st(t)}/>'
     s += f'<path d="M20 132 Q40 190 42 244 Q46 244 46 244 L52 160 Q54 130 46 128Z" fill="{ts}" opacity=".6"/>'
+    if c.get('coat') and not back:   # blouse blanche + stéthoscope
+        s += f'<path d="M0 128 L0 246" stroke="#b9c3cc" stroke-width="3"/><path d="M-26 124 L0 160 L26 124" fill="#8fc7e8" stroke="{OL}" stroke-width="2.4"/>'
+        s += f'<path d="M-20 130 Q-30 190 0 196 Q30 190 20 130" fill="none" stroke="#3a3d44" stroke-width="4"/><circle cx="0" cy="198" r="9" fill="#c9ccd2" stroke="{OL}" stroke-width="2.5"/>'
+        s += f'<rect x="20" y="168" width="22" height="28" fill="#d9e0e6" stroke="{OL}" stroke-width="2"/><path d="M26 166 l0 10" stroke="#3f5a8a" stroke-width="4"/>'
     if c.get('vest'):   # gilet haute visibilité : bandes réfléchissantes
         for y in (186, 214):
             s += f'<path d="M-49 {y} L49 {y}" stroke="#d8dde3" stroke-width="10"/>'

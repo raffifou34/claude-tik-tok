@@ -14,3 +14,4 @@
 - Fin de vidéo : le perso se retourne vers le spectateur, deux cases de choix au-dessus de sa tête (2026-12-03).
 - Pas de souffle/bruit blanc d'ambiance : il l'entend comme un défaut (2026-12-04). Pluie = gouttes, pas un souffle.
 - 2026-12-04 : procédé de « Le mariage » v8 validé comme **procédé standard pour toutes les vidéos** → skill `tiktok-dilemme` §4 et `tools/dessin/README.md`.
+- 2026-12-05 : RAFF trouve « nul » un dilemme travail sans enjeu vital ; il veut de la vie ou de la mort et une promesse tenue ou rompue.
