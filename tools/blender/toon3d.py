@@ -548,7 +548,7 @@ class Perso:
             eo = empty(f'{nom}_oeil{sgn}', L((ex, fy, 2.50)), H)
             D(f'{nom}_oeilC{sgn}', 0.126 * T, L((ex, fy, 2.50)), mk, rot, eo, scale=(0.80, 1.15, 1), off=0.002 * T)
             D(f'{nom}_oeilB{sgn}', 0.112 * T, L((ex, fy, 2.50)), mw, rot, eo, scale=(0.80, 1.15, 1), off=0.005 * T)
-            lac = empty(f'{nom}_lacE{sgn}', L((ex, fy, 2.50)), eo)
+            lac = empty(f'{nom}_lacE{sgn}', L((ex, fy, 2.38)), eo)   # pivot en bas : les larmes montent
             D(f'{nom}_lac{sgn}', 0.104 * T, L((ex, fy, 2.445)), mlac, rot, lac, scale=(0.78, 0.66, 1), off=0.0065 * T, half=True)
             pe = empty(f'{nom}_pupille{sgn}', L((ex, fy, 2.48)), eo)
             D(f'{nom}_pup{sgn}', 0.06 * T, L((ex, fy, 2.48)), mk, rot, pe, scale=(0.88, 1.12, 1), off=0.008 * T)
@@ -644,9 +644,10 @@ class Perso:
         'content': (0.04, -6, 0.95, (0, 0), 'D', 1.05),
         'colere':  (-0.035, -32, 0.92, (0, 0), 'triste', 0.95),
     }
-    def expr(self, f, a='neutre', b=None, k=0.0, mo=0.0, blink=0.0, larme=None, look=None, humide=None):
+    def expr(self, f, a='neutre', b=None, k=0.0, mo=0.0, blink=0.0, larme=None, look=None, humide=None, trace=None):
         """Expression du visage à l'image f : mélange a -> b (k 0..1), parole mo, clignement,
-        larme = avancement des gouttes (0, 1, 2… : une goutte par unité, sans saut), humide = yeux mouillés."""
+        larme = avancement des gouttes (0, 1, 2… : une goutte par unité, sans saut), humide = yeux mouillés (0..1),
+        trace = traînée sur la joue (0..1) : pour les faire disparaître en douceur après les pleurs."""
         A = self.EXPR[a]; B = self.EXPR[b] if b else A
         mix = lambda x, y: x + (y - x) * k
         dz, ang, sz, lk, bt, ps = mix(A[0], B[0]), mix(A[1], B[1]), mix(A[2], B[2]), (mix(A[3][0], B[3][0]), mix(A[3][1], B[3][1])), (B[4] if k > 0.5 else A[4]), mix(A[5], B[5])
@@ -667,7 +668,7 @@ class Perso:
         m2 = max(0.0, min(1.0, mo))
         self.mouth_open.scale = (0.65 + 0.35 * m2, 1, max(0.001, m2)) if parle else off; self.mouth_open.keyframe_insert('scale', frame=f)
         pleure = larme is not None and larme > 0
-        if humide is None: humide = 1.0 if pleure else 0.0
+        if humide is None: humide = min(1.0, larme / 0.3) if pleure else 0.0
         for lac in self.wet:
             h = max(0.001, humide); lac.scale = (1, 1, h); lac.keyframe_insert('scale', frame=f)
         for te in self.tears:
@@ -681,8 +682,8 @@ class Perso:
                 te.location = r0 + Vector((0, 0, -0.17 * self.t * p))
             te.keyframe_insert('scale', frame=f); te.keyframe_insert('location', frame=f)
         for se in self.streaks:
-            g = max(0.001, min(1.0, larme / 0.3)) if pleure else 0.001
-            se.scale = (1, 1, g) if pleure else off; se.keyframe_insert('scale', frame=f)
+            g = min(1.0, larme / 0.3) if pleure else (trace or 0.0)
+            se.scale = (1, 1, g) if g > 0.002 else off; se.keyframe_insert('scale', frame=f)
 
     def respire(self, f, br=0.0, sanglot=0.0):
         """Respiration / sanglots : le haut du corps se soulève (sans gonfler la tête ni les bras)."""

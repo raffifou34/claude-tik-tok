@@ -215,7 +215,8 @@ for f in range(1, 181):
     for tb in (0.8, 4.7):
         if abs(t - tb) < 0.09: bl = 1 - abs(t - tb) / 0.09
     look = (0.9, 0.15) if 3.0 < t < 4.0 else ((0.7, 0.0) if t >= 4.0 else None)
-    P.expr(f, a_, b_, k_, mo=mo, blink=bl, larme=la, look=look)
+    fin = (1 - (t - 2.9) / 0.35) if 2.9 <= t < 3.25 else None     # larmes qui sèchent après les pleurs
+    P.expr(f, a_, b_, k_, mo=mo, blink=bl, larme=la, look=look, humide=fin, trace=fin)
     br = 0.5 + 0.5 * math.sin(t * 2.4)                                   # respiration
     sob = max(0.0, math.sin(t * 9)) ** 2 if (1.3 < t < 2.9 or t > 5.3) else 0.0   # sanglots (secousses)
     P.respire(f, br, sob)
