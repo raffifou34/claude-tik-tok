@@ -7,7 +7,7 @@
 - Qualité d'image importante, mais il préfère publier vite plutôt que viser la perfection.
 - Montants convertis en euros (800 £ → 800 €).
 - Workflow traduction : vidéo → script FR pour ElevenLabs → il envoie le MP3 → montage → vidéo.
-- **Style d'image : 2D vectoriel plat** comme ses vidéos publiées, pas de 3D (2026-12-03, la planche 3D ne lui allait pas).
+- ~~Style d'image : 2D vectoriel plat, pas de 3D (2026-12-03)~~ → **remplacé le 2026-12-06** : son pote (auteur de « video original ») arrête ; RAFF veut **exactement le même rendu 3D cartoon** que ces vidéos (persos nouveaux autorisés, refus de la « 2D avec effets »). Voir [[Rendu 3D]].
 - Images : il préfère qu'on les **dessine en code** (`tools/dessin/`) et garder ElevenLabs pour la voix seulement (2026-12-03).
 - Veut une **vraie animation** (personnages qui bougent), pas des images fixes avec zooms. Effets sonores oui ; **musique non**, il l'ajoute lui-même dans TikTok (2026-12-03).
 - Voir aussi [[Stratégie]].
