@@ -1,5 +1,6 @@
-"""Post-traitement « look originales » : vignette sombre + flou des bords + léger voile, upscale 1080x1920.
-python3 post.py in.png out.png   |  python3 post.py DIR_IN DIR_OUT"""
+"""Post-traitement « look originales » : vignette légère + flou des bords + léger voile, upscale 1080x1920.
+python3 post.py in.png out.png   |  python3 post.py DIR_IN DIR_OUT   [--halo] [--nuit] [--pluie] [--grain]
+(sans grain par défaut : les originales n'en ont pas et il alourdit la vidéo)"""
 import sys, os, numpy as np
 from PIL import Image, ImageFilter
 _cache = {}
@@ -12,7 +13,7 @@ def masks(w, h):
     blur = np.clip((r - 0.68) / 0.5, 0, 1) ** 1.4            # flou des bords
     _cache[(w, h)] = (vig[..., None], blur[..., None])
     return _cache[(w, h)]
-def post(src, dst, pluie=False, halo=False, nuit=False, seed=0):
+def post(src, dst, pluie=False, halo=False, nuit=False, grain=False, seed=0):
     im = Image.open(src).convert('RGB').resize((1080, 1920), Image.LANCZOS)
     a = np.asarray(im).astype(np.float32)
     b = np.asarray(im.filter(ImageFilter.GaussianBlur(9))).astype(np.float32)
@@ -29,9 +30,9 @@ def post(src, dst, pluie=False, halo=False, nuit=False, seed=0):
     # léger voile / désaturation (les originales sont un peu « laiteuses »)
     g = o.mean(axis=2, keepdims=True)
     o = o * 0.93 + g * 0.07
-    # léger grain (moins « plastique »)
-    rng0 = np.random.default_rng(seed + 99)
-    o = o + rng0.normal(0, 2.2, o.shape[:2])[..., None]
+    if grain:
+        rng0 = np.random.default_rng(seed + 99)
+        o = o + rng0.normal(0, 2.2, o.shape[:2])[..., None]
     if nuit:
         o = o * np.array([0.86, 0.86, 1.0], np.float32)
     im2 = Image.fromarray(np.clip(o, 0, 255).astype(np.uint8))
@@ -46,7 +47,7 @@ def post(src, dst, pluie=False, halo=False, nuit=False, seed=0):
     im2.save(dst, quality=95)
 if __name__ == '__main__':
     a, b = sys.argv[1], sys.argv[2]
-    opt = dict(pluie='--pluie' in sys.argv, halo='--halo' in sys.argv, nuit='--nuit' in sys.argv)
+    opt = dict(pluie='--pluie' in sys.argv, halo='--halo' in sys.argv, nuit='--nuit' in sys.argv, grain='--grain' in sys.argv)
     if os.path.isdir(a):
         os.makedirs(b, exist_ok=True)
         for i, f in enumerate(sorted(os.listdir(a))):

@@ -97,8 +97,8 @@ while x < 12:
     x += 3.0; k += 1
 for o in list(bpy.data.objects):
     if o.name.startswith('fv') and o.data.materials and o.data.materials[0].name.startswith('fenetre_allumee'):
-        lx, ly, lz = o.location
         xs = [v.co.x for v in o.data.vertices]; zs = [v.co.z for v in o.data.vertices]
+        lx, lz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2   # (l'origine est à 0 : position appliquée)
         class _D: pass
         dd = _D(); dd.x = max(xs) - min(xs); dd.z = max(zs) - min(zs)
         for sgn in (-1, 1):
@@ -127,7 +127,8 @@ o = bpy.context.object; o.scale = (1, 0.7, 1); o.data.materials.append(flat('fla
 pc = bpy.data.collections.new('persos'); sc.children.link(pc)
 before = set(bpy.data.objects)
 P = Perso('papi', loc=(0.45, 2.3, 0.14), taille=0.62, haut='#a77d3a', cheveux='#eeeeee', bas='#6d6f7d',
-          chaussures='#4a3326', semelle='#2a1f19', cheveux_style='papi', lunettes=True, peau='#e7b48a', cordons='#a77d3a')
+          chaussures='#4a3326', semelle='#2a1f19', cheveux_style='papi', lunettes=True, peau='#e7b48a', cordons='#a77d3a',
+          moustache='#eeeeee', sourcils='#d9d6d0')
 souder(P)
 for o in set(bpy.data.objects) - before:
     for c in o.users_collection: c.objects.unlink(o)
@@ -149,21 +150,24 @@ s.frame_start, s.frame_end = 1, 90
 F = lambda t: int(1 + t * 30)
 for t, kw in [(0.0, dict(head=(14, 0, 8), arms=((4, 2, 6), (4, 2, -6)), elbows=(15, 15), root_rot=-14, lean=8)),
               (0.9, dict(head=(16, 0, 4), arms=((4, 2, 6), (6, 2, -6)), elbows=(15, 25), root_rot=-14, lean=9)),
-              (1.3, dict(head=(12, 0, 2), arms=((4, 2, 6), (46, -22, -10)), elbows=(15, 118), root_rot=-14, lean=8)),
-              (1.9, dict(head=(10, 0, 4), arms=((4, 2, 6), (48, -24, -10)), elbows=(15, 122), root_rot=-14, lean=7)),
+              (1.25, dict(head=(9, 0, 6), arms=((75, -20, 25), (6, 2, -6)), elbows=(126, 25), root_rot=-14, lean=8)),
+              (1.5, dict(head=(8, -3, 7), arms=((76, -20, 25), (6, 2, -6)), elbows=(136, 25), root_rot=-14, lean=8)),
+              (1.75, dict(head=(9, 0, 6), arms=((75, -20, 25), (6, 2, -6)), elbows=(127, 25), root_rot=-14, lean=8)),
+              (1.95, dict(head=(8, -3, 7), arms=((76, -20, 25), (6, 2, -6)), elbows=(134, 25), root_rot=-14, lean=7)),
               (2.25, dict(head=(0, 0, -6), arms=((4, 2, 6), (8, 2, -6)), elbows=(15, 25), root_rot=-18, lean=2)),
               (3.0, dict(head=(-8, 0, -10), arms=((4, 2, 6), (6, 2, -6)), elbows=(15, 20), root_rot=-20, lean=0))]:
     P.pose(F(t), **kw)
 for f in range(1, 91):
     t = (f - 1) / 30
     if t < 0.5: a_, b_, k_, la = 'triste', None, 0, None
-    elif t < 2.2: a_, b_, k_, la = 'triste', 'pleure', min(1, (t - 0.5) / 0.3), (t - 0.5) / 1.2
-    else: a_, b_, k_, la = 'pleure', 'triste', min(1, (t - 2.2) / 0.4), (t - 0.5) / 1.2
+    elif t < 2.2: a_, b_, k_, la = 'triste', 'pleure', min(1, (t - 0.5) / 0.3), (t - 0.5) / 0.8
+    else: a_, b_, k_, la = 'pleure', 'triste', min(1, (t - 2.2) / 0.4), (t - 0.5) / 0.8
     look = (0.5, 0.3) if t > 2.3 else None
     bl = max(0, 1 - abs(t - 0.35) / 0.09) if abs(t - 0.35) < 0.09 else 0
     P.expr(f, a_, b_, k_, blink=bl, larme=la, look=look)
-    br = 0.5 + 0.5 * math.sin(t * 2.2) + (0.5 * math.sin(t * 9) if 0.7 < t < 2.2 else 0)
-    P.chest.scale = (1 + 0.012 * br, 1 + 0.012 * br, 1 + 0.02 * br); P.chest.keyframe_insert('scale', frame=f)
+    br = 0.5 + 0.5 * math.sin(t * 2.2)
+    sob = max(0.0, math.sin(t * 9)) ** 2 if 0.7 < t < 2.2 else 0.0
+    P.respire(f, br, sob)
     # micro-mouvements de tête (vivant)
     P.neck.rotation_euler = (math.radians(1.6 * math.sin(t * 1.7) + 0.8 * math.sin(t * 4.3)), math.radians(1.4 * math.sin(t * 1.3 + 1)), math.radians(2.0 * math.sin(t * 0.9 + 2)))
     P.neck.keyframe_insert('rotation_euler', frame=f)
@@ -173,8 +177,8 @@ for f, (loc, tgt) in ((1, ((-1.4, -1.6, 0.95), (0.35, 2.4, 1.5))), (90, ((-0.4, 
 
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'rue2.blend'))
 if MODE == 'still':
-    fr = int(sys.argv[3]) if len(sys.argv) > 3 else 1
-    s.frame_set(fr); s.render.filepath = os.path.join(OUT, f'still_{fr:03d}.png'); bpy.ops.render.render(write_still=True)
+    for fr in [int(x) for x in (sys.argv[3] if len(sys.argv) > 3 else '1').split(',')]:
+        s.frame_set(fr); s.render.filepath = os.path.join(OUT, f'still_{fr:03d}.png'); bpy.ops.render.render(write_still=True)
 else:
     s.frame_start, s.frame_end = int(sys.argv[3]), int(sys.argv[4])
     s.render.filepath = os.path.join(OUT, 'f_'); bpy.ops.render.render(animation=True)

@@ -128,10 +128,12 @@ for i in range(9):
     bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.09, depth=0.022, location=(-0.1 + 0.68 * math.cos(ang), 0.5 + 0.55 * math.sin(ang), 0.012))
     bpy.context.object.data.materials.append(flat('pois', '#f6dbe3')); bpy.context.object['freestyle_off'] = 1
 # suspension au plafond
-bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.32, radius2=0.08, depth=0.22, location=(0.1, 0.6, HW - 0.45))
+# suspension décalée vers le fond à gauche : décor du plan large, hors du gros plan
+LX, LY = -0.85, 1.7
+bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.26, radius2=0.07, depth=0.19, location=(LX, LY, HW - 0.36))
 bpy.context.object.data.materials.append(toon('suspension', '#e8c26a', ombre=0.7))
-rbox('fil', (0.01, 0.01, 0.35), (0.1, 0.6, HW - 0.17), flat('filM', '#333333'), bevel=0)
-sphere('ampoule_p', 0.07, (0.1, 0.6, HW - 0.57), flat('ampouleM', '#fff4cf'))
+rbox('fil', (0.01, 0.01, 0.28), (LX, LY, HW - 0.13), flat('filM', '#333333'), bevel=0)
+sphere('ampoule_p', 0.06, (LX, LY, HW - 0.46), flat('ampouleM', '#fff4cf'))
 # bureau sous la fenêtre + lampe + ordinateur
 rbox('bureau', (0.6, 1.2, 0.06), (2.6, -0.9, 0.75), bois, bevel=0.01)
 for (dx, dy) in ((-0.25, -0.55), (0.25, -0.55), (-0.25, 0.55), (0.25, 0.55)):
@@ -153,7 +155,7 @@ for i in range(4):
 sc = bpy.data.collections.new('sans_trait'); s.collection.children.link(sc)
 pc = bpy.data.collections.new('persos'); sc.children.link(pc)
 before = set(bpy.data.objects)
-P = Perso('noe', loc=(0.1, 0.3, 0), taille=0.62, haut='#3f8f86', cheveux='#2f1e16', bas='#33417a')
+P = Perso('noe', loc=(0.1, 0.3, 0), taille=0.62, haut='#3f8f86', bas='#33417a')
 souder(P)
 for o in set(bpy.data.objects) - before:
     for c in o.users_collection: c.objects.unlink(o)
@@ -184,9 +186,12 @@ F = lambda t: int(1 + t * 30)
 body = [
     (0.0, dict(head=(16, 0, 4), arms=((8, 2, 6), (8, 2, -6)), elbows=(25, 25), lean=8)),
     (1.3, dict(head=(18, 0, 0), arms=((8, 2, 6), (10, 2, -6)), elbows=(25, 30), lean=9, breathe=1)),
-    (1.8, dict(head=(14, 0, 0), arms=((8, 2, 6), (48, -22, -10)), elbows=(25, 118), lean=8)),
-    (2.4, dict(head=(12, 0, 2), arms=((8, 2, 6), (50, -24, -10)), elbows=(25, 122), lean=7)),
-    (2.75, dict(head=(10, 0, 0), arms=((8, 2, 6), (12, 2, -6)), elbows=(25, 30), lean=6)),
+    # il s'essuie la joue avec le poing (bras côté caméra), petits allers-retours
+    (1.75, dict(head=(9, 0, 6), arms=((75, -20, 25), (10, 2, -6)), elbows=(126, 30), lean=7)),
+    (2.0, dict(head=(8, -3, 7), arms=((76, -20, 25), (10, 2, -6)), elbows=(136, 30), lean=7)),
+    (2.25, dict(head=(9, 0, 6), arms=((75, -20, 25), (10, 2, -6)), elbows=(127, 30), lean=7)),
+    (2.5, dict(head=(8, -3, 7), arms=((76, -20, 25), (10, 2, -6)), elbows=(135, 30), lean=7)),
+    (2.8, dict(head=(10, 0, 0), arms=((10, 2, 6), (12, 2, -6)), elbows=(28, 30), lean=6)),
     (3.0, dict(head=(-6, 0, -18), arms=((14, 6, 6), (14, 6, -6)), elbows=(35, 35), lean=-3, root_rot=-6)),
     (3.4, dict(head=(-8, 0, -22), arms=((16, 8, 6), (16, 8, -6)), elbows=(38, 38), lean=-4, root_rot=-10)),
     (4.6, dict(head=(-2, 0, -8), arms=((10, 4, 6), (10, 4, -6)), elbows=(30, 30), lean=0, root_rot=-14)),
@@ -196,13 +201,13 @@ for t, kw in body: P.pose(F(t), **kw)
 def visage(t):
     """(a, b, k, parole, larme)"""
     if t < 1.2: return 'triste', None, 0, 0, None
-    if t < 2.9: return 'triste', 'pleure', min(1, (t - 1.2) / 0.3), 0, (t - 1.2) / 1.4
+    if t < 2.9: return 'triste', 'pleure', min(1, (t - 1.2) / 0.3), 0, (t - 1.2) / 0.85
     if t < 3.15: return 'pleure', 'choc', (t - 2.9) / 0.25, 0, None
     if t < 3.9: return 'choc', None, 0, 0, None
     if t < 4.3: return 'choc', 'inquiet', (t - 3.9) / 0.4, 0, None
     if t < 5.2:
         return 'inquiet', None, 0, max(0, 0.6 * abs(math.sin(t * 13)) + 0.2 * math.sin(t * 7.1)), None
-    return 'inquiet', 'pleure', min(1, (t - 5.2) / 0.3), 0, (t - 5.2) / 1.0
+    return 'inquiet', 'pleure', min(1, (t - 5.2) / 0.3), 0, (t - 5.2) / 0.8
 for f in range(1, 181):
     t = (f - 1) / 30
     a_, b_, k_, mo, la = visage(t)
@@ -211,8 +216,9 @@ for f in range(1, 181):
         if abs(t - tb) < 0.09: bl = 1 - abs(t - tb) / 0.09
     look = (0.9, 0.15) if 3.0 < t < 4.0 else ((0.7, 0.0) if t >= 4.0 else None)
     P.expr(f, a_, b_, k_, mo=mo, blink=bl, larme=la, look=look)
-    br = 0.5 + 0.5 * math.sin(t * 2.4) + (0.6 * math.sin(t * 9) if 1.4 < t < 2.8 else 0)   # sanglots
-    P.chest.scale = (1 + 0.012 * br, 1 + 0.012 * br, 1 + 0.02 * br); P.chest.keyframe_insert('scale', frame=f)
+    br = 0.5 + 0.5 * math.sin(t * 2.4)                                   # respiration
+    sob = max(0.0, math.sin(t * 9)) ** 2 if (1.3 < t < 2.9 or t > 5.3) else 0.0   # sanglots (secousses)
+    P.respire(f, br, sob)
     # micro-mouvements de tête (vivant)
     P.neck.rotation_euler = (math.radians(1.6 * math.sin(t * 1.7) + 0.8 * math.sin(t * 4.3)), math.radians(1.4 * math.sin(t * 1.3 + 1)), math.radians(2.0 * math.sin(t * 0.9 + 2)))
     P.neck.keyframe_insert('rotation_euler', frame=f)
@@ -244,9 +250,9 @@ if os.environ.get('CAMDBG'):
     for o in pc.objects: o.animation_data_clear()
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'chambre2.blend'))
 if MODE == 'still':
-    fr = int(sys.argv[3]) if len(sys.argv) > 3 else 140
-    s.frame_set(fr); s.render.filepath = os.path.join(OUT, f'still_{fr:03d}.png')
-    bpy.ops.render.render(write_still=True)
+    for fr in [int(x) for x in (sys.argv[3] if len(sys.argv) > 3 else '140').split(',')]:
+        s.frame_set(fr); s.render.filepath = os.path.join(OUT, f'still_{fr:03d}.png')
+        bpy.ops.render.render(write_still=True)
 else:
     a, b = int(sys.argv[3]), int(sys.argv[4])
     s.frame_start, s.frame_end = a, b
