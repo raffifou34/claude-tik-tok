@@ -526,3 +526,80 @@ def reglages(w=720, h=1280, samples=16, freestyle=True, line=1.3, line_col=(0.08
         if ls.linestyle is None: ls.linestyle = bpy.data.linestyles.new('trait')
         lst = ls.linestyle; lst.color = line_col; lst.thickness = line
     return s
+
+
+# ------------------------------------------------------- corps d'une seule pièce
+def souder(P, voxel=0.011):
+    """Remplace les morceaux du corps (sweat, pantalon) par UN maillage lisse par vêtement,
+    déformé par un squelette qui suit les articulations (empties) du pantin. À appeler juste après
+    Perso(...), avant toute pose. Les mains, la tête et les chaussures restent des pièces rigides."""
+    import re
+    nom = P.nom; T = P.t
+    bpy.context.view_layer.update()
+    groupes = {
+        'sweat': [r'_sweat$', r'_bande$', r'_capuche$', r'_bras-?1$', r'_avbras-?1$', r'_epauleB-?1$', r'_coudeB-?1$'],
+        'pantalon': [r'_bassin$', r'_cuisse-?1$', r'_tibia-?1$', r'_rotule-?1$'],
+    }
+    dg = bpy.context.evaluated_depsgraph_get()
+    joints = [P.hips, P.chest, P.neck] + [j for arm in P.arms for j in arm] + [j for leg in P.legs for j in leg]
+    # squelette : un os par articulation, sans parent, qui suit son empty (Child Of + inverse au repos)
+    arm_d = bpy.data.armatures.new(f'{nom}_squelette'); arm_o = bpy.data.objects.new(f'{nom}_squelette', arm_d)
+    bpy.context.collection.objects.link(arm_o)
+    for o in bpy.context.selected_objects: o.select_set(False)
+    bpy.context.view_layer.objects.active = arm_o; arm_o.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    kids = {}
+    for j in joints:
+        ch = [c for c in j.children if c in joints]
+        kids[j.name] = ch
+    for j in joints:
+        b = arm_d.edit_bones.new(j.name)
+        h = j.matrix_world.translation.copy()
+        ch = kids[j.name]
+        tail = ch[0].matrix_world.translation.copy() if ch else h + Vector((0, 0, -0.12 * T))
+        if (tail - h).length < 1e-3: tail = h + Vector((0, 0, -0.12 * T))
+        if j is P.chest: tail = P.neck.matrix_world.translation.copy()
+        if j is P.neck: tail = h + Vector((0, 0, 0.12 * T))
+        if j is P.hips: tail = h + Vector((0, 0, 0.12 * T))
+        b.head, b.tail = h, tail
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for j in joints:
+        pb = arm_o.pose.bones[j.name]
+        c = pb.constraints.new('CHILD_OF'); c.target = j
+        c.inverse_matrix = j.matrix_world.inverted()
+    # maillages soudés
+    soudes = []
+    for gname, pats in groupes.items():
+        parts = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(nom + '_') and any(re.search(pp, o.name) for pp in pats)]
+        if not parts: continue
+        mat = parts[0].data.materials[0]
+        bm = bmesh.new()
+        for o in parts:
+            mods = [m for m in o.modifiers if m.name == 'contour']
+            for m in mods: m.show_render = m.show_viewport = False
+            dg.update()
+            ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            me = ev.to_mesh(); me.transform(o.matrix_world)
+            bm.from_mesh(me); ev.to_mesh_clear()
+            o.hide_render = True; o.hide_viewport = True
+        me = bpy.data.meshes.new(f'{nom}_{gname}_soude'); bm.to_mesh(me); bm.free()
+        so = bpy.data.objects.new(f'{nom}_{gname}_soude', me); bpy.context.collection.objects.link(so)
+        me.materials.append(mat)
+        rm = so.modifiers.new('remesh', 'REMESH'); rm.mode = 'VOXEL'; rm.voxel_size = voxel * T / 0.62; rm.use_smooth_shade = True
+        bpy.context.view_layer.objects.active = so
+        for o in bpy.context.selected_objects: o.select_set(False)
+        so.select_set(True)
+        bpy.ops.object.modifier_apply(modifier='remesh')
+        sm = so.modifiers.new('lisse', 'SMOOTH'); sm.factor = 0.8; sm.iterations = 6
+        bpy.ops.object.modifier_apply(modifier='lisse')
+        for p_ in so.data.polygons: p_.use_smooth = True
+        # rattacher au squelette (poids automatiques)
+        for o in bpy.context.selected_objects: o.select_set(False)
+        so.select_set(True); arm_o.select_set(True); bpy.context.view_layer.objects.active = arm_o
+        bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+        outline(so, P.ep)
+        so['freestyle_off'] = 1
+        soudes.append(so)
+    # les décors cordons/poche suivent le torse : rien à faire (déjà enfants des empties)
+    P.squelette = arm_o; P.soudes = soudes
+    return soudes

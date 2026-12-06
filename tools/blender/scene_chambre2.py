@@ -154,6 +154,7 @@ sc = bpy.data.collections.new('sans_trait'); s.collection.children.link(sc)
 pc = bpy.data.collections.new('persos'); sc.children.link(pc)
 before = set(bpy.data.objects)
 P = Perso('noe', loc=(0.1, 0.3, 0), taille=0.62, haut='#3f8f86', cheveux='#2f1e16', bas='#33417a')
+souder(P)
 for o in set(bpy.data.objects) - before:
     for c in o.users_collection: c.objects.unlink(o)
     pc.objects.link(o)

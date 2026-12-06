@@ -128,6 +128,7 @@ pc = bpy.data.collections.new('persos'); sc.children.link(pc)
 before = set(bpy.data.objects)
 P = Perso('papi', loc=(0.45, 2.3, 0.14), taille=0.62, haut='#a77d3a', cheveux='#eeeeee', bas='#6d6f7d',
           chaussures='#4a3326', semelle='#2a1f19', cheveux_style='papi', lunettes=True, peau='#e7b48a', cordons='#a77d3a')
+souder(P)
 for o in set(bpy.data.objects) - before:
     for c in o.users_collection: c.objects.unlink(o)
     pc.objects.link(o)
