@@ -8,8 +8,8 @@ def masks(w, h):
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     nx, ny = (x / w - 0.5) * 2, (y / h - 0.5) * 2
     r = np.sqrt((nx * 1.0) ** 2 + (ny * 0.82) ** 2)
-    vig = np.clip((r - 0.42) / 0.7, 0, 1) ** 1.4          # assombrissement
-    blur = np.clip((r - 0.5) / 0.5, 0, 1) ** 1.2            # flou des bords
+    vig = np.clip((r - 0.62) / 0.7, 0, 1) ** 1.6          # assombrissement
+    blur = np.clip((r - 0.68) / 0.5, 0, 1) ** 1.4            # flou des bords
     _cache[(w, h)] = (vig[..., None], blur[..., None])
     return _cache[(w, h)]
 def post(src, dst, pluie=False, halo=False, nuit=False, seed=0):
@@ -25,7 +25,7 @@ def post(src, dst, pluie=False, halo=False, nuit=False, seed=0):
     vig, bl = masks(1080, 1920)
     o = a * (1 - bl) + b * bl
     dark = np.array([38, 34, 46], np.float32)
-    o = o * (1 - 0.72 * vig) + dark * 0.72 * vig
+    o = o * (1 - 0.5 * vig) + dark * 0.5 * vig
     # léger voile / désaturation (les originales sont un peu « laiteuses »)
     g = o.mean(axis=2, keepdims=True)
     o = o * 0.93 + g * 0.07

@@ -28,11 +28,19 @@ def reset():
     w = bpy.data.worlds.new('W'); s.world = w
     w.use_nodes = True
     w.node_tree.nodes['Background'].inputs[0].default_value = (0.35, 0.35, 0.4, 1)
-    w.node_tree.nodes['Background'].inputs[1].default_value = 0.6
+    w.node_tree.nodes['Background'].inputs[1].default_value = 1.0
+    # le fond se voit à la caméra mais n'éclaire pas (ombres toon nettes, sans bruit)
+    nt = w.node_tree; lp = nt.nodes.new('ShaderNodeLightPath')
+    mx = nt.nodes.new('ShaderNodeMixShader'); out = nt.nodes['World Output']
+    nt.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0])
+    nt.links.new(nt.nodes['Background'].outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs[0])
+    try: s.eevee.use_raytracing = False
+    except Exception: pass
     return s
 
 _MATS = {}
-def toon(nom, couleur, ombre=0.74, doux=0.10, lisse=False, emi=0.0):
+def toon(nom, couleur, ombre=0.72, doux=0.12, lisse=False, emi=0.0):
     """Aplat de couleur + une ombre douce (ShaderToRGB -> rampe). lisse=True : dégradé plus doux (murs)."""
     key = (nom, couleur, ombre, doux, lisse)
     if key in _MATS: return _MATS[key]
@@ -46,9 +54,9 @@ def toon(nom, couleur, ombre=0.74, doux=0.10, lisse=False, emi=0.0):
     ramp = n.new('ShaderNodeValToRGB')
     r = ramp.color_ramp
     r.interpolation = 'EASE' if not lisse else 'LINEAR'
-    r.elements[0].position = 0.18 if not lisse else 0.0
+    r.elements[0].position = 0.42 if not lisse else 0.0
     r.elements[0].color = (ombre, ombre, ombre, 1)
-    r.elements[1].position = 0.18 + doux if not lisse else 0.9
+    r.elements[1].position = 0.42 + doux if not lisse else 0.9
     r.elements[1].color = (1, 1, 1, 1)
     mul = n.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'
     mul.inputs[0].default_value = 1.0
@@ -140,9 +148,9 @@ def setp(o, p):
     bpy.context.view_layer.update()
     mw = o.matrix_world.copy(); o.parent = p; o.matrix_world = mw
 
-def curve_line(nom, pts, ep, mat, parent=None, closed=False):
+def curve_line(nom, pts, ep, mat, parent=None, closed=False, poly=False):
     cu = bpy.data.curves.new(nom, 'CURVE'); cu.dimensions = '3D'
-    sp = cu.splines.new('POLY' if len(pts) < 3 else 'BEZIER')
+    sp = cu.splines.new('POLY' if (len(pts) < 3 or poly) else 'BEZIER')
     if sp.type == 'BEZIER':
         sp.bezier_points.add(len(pts) - 1)
         for bp, p in zip(sp.bezier_points, pts):
@@ -162,7 +170,7 @@ def p_fix(parent, o):
     o.matrix_parent_inverse = parent.matrix_world.inverted()
     return parent
 
-def disc(nom, r, loc, mat, normal_rot, parent=None, scale=(1, 1, 1), depth=0.004, wrap=None, off=0.0):
+def disc(nom, r, loc, mat, normal_rot, parent=None, scale=(1, 1, 1), depth=0.004, wrap=None, off=0.0, half=False):
     """Décalcomanie ronde. wrap=objet : plaquée sur sa surface (shrinkwrap) avec décalage off."""
     if wrap is None:
         bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=r, depth=depth, location=loc, rotation=normal_rot)
@@ -171,6 +179,8 @@ def disc(nom, r, loc, mat, normal_rot, parent=None, scale=(1, 1, 1), depth=0.004
         bpy.ops.mesh.primitive_circle_add(vertices=40, radius=r, fill_type='TRIFAN', location=loc, rotation=normal_rot)
         o = bpy.context.object
         bm = bmesh.new(); bm.from_mesh(o.data)
+        if half:
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y > 1e-5], context='VERTS')
         bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=2, use_grid_fill=True)
         bm.to_mesh(o.data); bm.free()
         sw = o.modifiers.new('plaque', 'SHRINKWRAP'); sw.target = wrap; sw.offset = off
@@ -209,14 +219,15 @@ class Perso:
             knee = empty(f'{nom}_genou{sgn}', L((0.15 * sgn, 0, 0.56)), hip)
             sh = tube(f'{nom}_tibia{sgn}', 0.115 * T, 0.105 * T, 0.48 * T, L((0.15 * sgn, 0, 0.58)), mb, parent=knee)
             foot = empty(f'{nom}_pied{sgn}', L((0.15 * sgn, 0, 0.1)), knee)
-            shoe = rbox(f'{nom}_chaussure{sgn}', (0.21 * T, 0.36 * T, 0.16 * T), L((0.15 * sgn, -0.07, 0.1)), ms, bevel=0.075 * T, parent=foot)
+            shoe = rbox(f'{nom}_chaussure{sgn}', (0.22 * T, 0.38 * T, 0.18 * T), L((0.15 * sgn, -0.08, 0.11)), ms, bevel=0.088 * T, seg=6, parent=foot)
             sole = rbox(f'{nom}_semelle{sgn}', (0.22 * T, 0.37 * T, 0.05 * T), L((0.15 * sgn, -0.07, 0.03)), M('semelle', semelle), bevel=0.02 * T, parent=foot)
-            for o in (th, sh, shoe, sole): outline(o, ep)
+            kn = sphere(f'{nom}_rotule{sgn}', 0.118 * T, L((0.15 * sgn, 0, 0.57)), mb, parent=knee)
+            for o in (th, sh, kn, shoe, sole): outline(o, ep)
             self.legs.append((hip, knee, foot))
         outline(bas_o, ep)
         # torse (sweat) : couvre le bassin, bas élargi avec bande
         self.chest = empty(f'{nom}_torse', L((0, 0, 1.2)), self.hips)
-        torso = rbox(f'{nom}_sweat', (0.76 * T, 0.48 * T, 0.86 * T), L((0, 0, 1.52)), mh, bevel=0.17 * T, parent=self.chest)
+        torso = rbox(f'{nom}_sweat', (0.70 * T, 0.48 * T, 0.80 * T), L((0, 0, 1.50)), mh, bevel=0.235 * T, seg=6, parent=self.chest)
         outline(torso, ep)
         band = rbox(f'{nom}_bande', (0.80 * T, 0.52 * T, 0.10 * T), L((0, 0, 1.12)), M('bande', haut, ombre=0.7), bevel=0.05 * T, parent=self.chest)
         outline(band, ep * 0.8)
@@ -227,7 +238,7 @@ class Perso:
         for sgn in (-1, 1):
             c = curve_line(f'{nom}_cordon{sgn}', [L((0.07 * sgn, -0.25, 1.88)), L((0.075 * sgn, -0.255, 1.74)), L((0.08 * sgn, -0.255, 1.64))], 0.014 * T, mcord, self.chest)
             sw = c.modifiers.new('plaque', 'SHRINKWRAP'); sw.target = torso; sw.offset = 0.012 * T
-        c = curve_line(f'{nom}_poche', [L((-0.24, -0.255, 1.2)), L((-0.19, -0.26, 1.38)), L((0.19, -0.26, 1.38)), L((0.24, -0.255, 1.2))], 0.008 * T, mline, self.chest)
+        c = curve_line(f'{nom}_poche', [L((-0.24, -0.255, 1.17)), L((-0.17, -0.26, 1.33)), L((0.17, -0.26, 1.33)), L((0.24, -0.255, 1.17))], 0.008 * T, mline, self.chest, poly=True)
         sw = c.modifiers.new('plaque', 'SHRINKWRAP'); sw.target = torso; sw.offset = 0.01 * T
         # bras (manches continues)
         self.arms = []
@@ -237,9 +248,11 @@ class Perso:
             elb = empty(f'{nom}_coude{sgn}', L((0.40 * sgn, 0, 1.5)), sho)
             fo = tube(f'{nom}_avbras{sgn}', 0.088 * T, 0.095 * T, 0.40 * T, L((0.40 * sgn, 0, 1.54)), mh, parent=elb)
             wr = empty(f'{nom}_poignet{sgn}', L((0.40 * sgn, 0, 1.14)), elb)
-            hand = sphere(f'{nom}_main{sgn}', 0.12 * T, L((0.40 * sgn, -0.01, 1.05)), mp, scale=(0.8, 1.0, 1.05), parent=wr)
-            thumb = sphere(f'{nom}_pouce{sgn}', 0.05 * T, L((0.36 * sgn, -0.10, 1.09)), mp, scale=(1, 1, 1.4), parent=wr)
-            for o in (up, fo, hand, thumb): outline(o, ep)
+            hand = sphere(f'{nom}_main{sgn}', 0.14 * T, L((0.40 * sgn, -0.01, 1.05)), mp, scale=(0.8, 1.0, 1.05), parent=wr)
+            thumb = sphere(f'{nom}_pouce{sgn}', 0.058 * T, L((0.36 * sgn, -0.10, 1.09)), mp, scale=(1, 1, 1.4), parent=wr)
+            ep_s = sphere(f'{nom}_epauleB{sgn}', 0.094 * T, L((0.38 * sgn, 0, 1.85)), mh, parent=sho)
+            cd = sphere(f'{nom}_coudeB{sgn}', 0.092 * T, L((0.40 * sgn, 0, 1.52)), mh, parent=elb)
+            for o in (up, fo, hand, thumb, ep_s, cd): outline(o, ep)
             for k in range(3):
                 z = 1.09 - k * 0.05
                 curve_line(f'{nom}_doigt{sgn}{k}', [L((0.40 * sgn + 0.09 * sgn, -0.06, z)), L((0.40 * sgn + 0.1 * sgn, -0.0, z - 0.005)), L((0.40 * sgn + 0.09 * sgn, 0.05, z))], 0.006 * T, mline, wr)
@@ -249,8 +262,8 @@ class Perso:
         self.head = empty(f'{nom}_tete', L((0, 0, 2.06)), self.neck)
         H = self.head
         hc = L((0, 0, 2.5))
-        head = rbox(f'{nom}_crane', (1.04 * T, 0.88 * T, 0.88 * T), hc, mp, bevel=0.3 * T, seg=6, parent=H)
-        sub = head.modifiers.new('sub', 'SUBSURF'); sub.levels = sub.render_levels = 1
+        head = rbox(f'{nom}_crane', (1.04 * T, 0.9 * T, 0.92 * T), hc, mp, bevel=0.445 * T, seg=8, parent=H)
+        sub = head.modifiers.new('sub', 'SUBSURF'); sub.levels = sub.render_levels = 2
         self.skull = head
         proxy = head.copy(); proxy.name = f'{nom}_crane_cible'; bpy.context.collection.objects.link(proxy)
         proxy.parent = head.parent; proxy.matrix_world = head.matrix_world.copy(); proxy.hide_render = True
@@ -263,9 +276,9 @@ class Perso:
         self.hair = []
         if cheveux_style != 'papi':
             bpy.ops.mesh.primitive_cube_add(size=1, location=hc)
-            cap = bpy.context.object; cap.name = f'{nom}_calotte'; cap.scale = (1.1 * T, 0.95 * T, 0.95 * T)
+            cap = bpy.context.object; cap.name = f'{nom}_calotte'; cap.scale = (1.14 * T, 1.0 * T, 1.0 * T)
             bpy.ops.object.transform_apply(scale=True)
-            b = cap.modifiers.new('bev', 'BEVEL'); b.width = 0.33 * T; b.segments = 6; b.limit_method = 'NONE'
+            b = cap.modifiers.new('bev', 'BEVEL'); b.width = 0.49 * T; b.segments = 8; b.limit_method = 'NONE'
             bpy.ops.object.modifier_apply(modifier='bev')
             bm = bmesh.new(); bm.from_mesh(cap.data)
             bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True)
@@ -287,10 +300,10 @@ class Perso:
             tt = sphere(f'{nom}_meche_top', 0.07 * T, L((0.05, -0.12, 2.96)), mc, scale=(1.6, 0.8, 0.6), parent=H)
             outline(tt, ep * 0.8); self.hair.append(tt)
         if cheveux_style == 'mèches':
-            fr = [(-0.36, 2.80, -14), (-0.21, 2.79, -6), (-0.06, 2.78, 4), (0.1, 2.79, 10), (0.25, 2.80, 16), (0.38, 2.81, 22)]
+            fr = [(-0.36, 2.80, -14), (-0.21, 2.79, -6), (-0.06, 2.785, 4), (0.1, 2.79, 10), (0.25, 2.80, 16), (0.38, 2.81, 22)]
             for k, (x, z, rz) in enumerate(fr):
-                bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=0.10 * T, radius2=0.004, depth=0.2 * T,
-                                                location=L((x, -0.43 + abs(x) * 0.12, z)), rotation=(math.radians(180 - 12), math.radians(rz), 0))
+                bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=0.125 * T, radius2=0.01, depth=0.22 * T,
+                                                location=L((x, -0.47 + abs(x) * 0.16, z)), rotation=(math.radians(180 - 12), math.radians(rz), 0))
                 cn = bpy.context.object; cn.name = f'{nom}_meche{k}'
                 cn.scale = (1.0, 0.45, 1.0)
                 _finish(cn, mc); setp(cn, H); outline(cn, ep * 0.9); self.hair.append(cn)
@@ -307,18 +320,18 @@ class Perso:
         self.eyes = []; self.pupils = []
         for sgn in (-1, 1):
             ex = 0.19 * sgn
-            eo = empty(f'{nom}_oeil{sgn}', L((ex, fy, 2.53)), H)
-            D(f'{nom}_oeilC{sgn}', 0.135 * T, L((ex, fy, 2.53)), mk, rot, eo, scale=(0.80, 1.15, 1), off=0.002 * T)
-            D(f'{nom}_oeilB{sgn}', 0.112 * T, L((ex, fy, 2.53)), mw, rot, eo, scale=(0.80, 1.15, 1), off=0.005 * T)
-            pe = empty(f'{nom}_pupille{sgn}', L((ex, fy, 2.51)), eo)
-            D(f'{nom}_pup{sgn}', 0.064 * T, L((ex, fy, 2.51)), mk, rot, pe, scale=(0.88, 1.12, 1), off=0.008 * T)
-            D(f'{nom}_reflet{sgn}', 0.02 * T, L((ex + 0.022, fy, 2.54)), mw, rot, pe, off=0.011 * T)
+            eo = empty(f'{nom}_oeil{sgn}', L((ex, fy, 2.50)), H)
+            D(f'{nom}_oeilC{sgn}', 0.135 * T, L((ex, fy, 2.50)), mk, rot, eo, scale=(0.80, 1.15, 1), off=0.002 * T)
+            D(f'{nom}_oeilB{sgn}', 0.112 * T, L((ex, fy, 2.50)), mw, rot, eo, scale=(0.80, 1.15, 1), off=0.005 * T)
+            pe = empty(f'{nom}_pupille{sgn}', L((ex, fy, 2.48)), eo)
+            D(f'{nom}_pup{sgn}', 0.064 * T, L((ex, fy, 2.48)), mk, rot, pe, scale=(0.88, 1.12, 1), off=0.008 * T)
+            D(f'{nom}_reflet{sgn}', 0.02 * T, L((ex + 0.022, fy, 2.51)), mw, rot, pe, off=0.011 * T)
             self.eyes.append(eo); self.pupils.append(pe)
         self.brows = []
         mbr = flat(f'{nom}_sourcil', '#2b1a10')
         for sgn in (-1, 1):
-            bo = empty(f'{nom}_sourcilE{sgn}', L((0.19 * sgn, fy, 2.72)), H)
-            c = curve_line(f'{nom}_sourcil{sgn}', [L((0.09 * sgn, fy - 0.02, 2.70)), L((0.19 * sgn, fy - 0.02, 2.725)), L((0.28 * sgn, fy - 0.02, 2.71))], 0.02 * T, mbr, bo)
+            bo = empty(f'{nom}_sourcilE{sgn}', L((0.19 * sgn, fy, 2.655)), H)
+            c = curve_line(f'{nom}_sourcil{sgn}', [L((0.07 * sgn, fy - 0.02, 2.64)), L((0.19 * sgn, fy - 0.02, 2.653)), L((0.31 * sgn, fy - 0.02, 2.64))], 0.027 * T, mbr, bo)
             sw = c.modifiers.new('plaque', 'SHRINKWRAP'); sw.target = proxy; sw.offset = 0.012 * T
             self.brows.append(bo)
         self.mouth = empty(f'{nom}_bouche', L((0.0, fy, 2.27)), H)
@@ -330,6 +343,23 @@ class Perso:
         D(f'{nom}_boucheOc', 0.075 * T, L((0, fy, 2.26)), mk, rot, self.mouth_open, scale=(1.15, 0.85, 1), off=0.004 * T)
         D(f'{nom}_gorgeD', 0.062 * T, L((0, fy, 2.26)), flat(f'{nom}_gorge', '#5a1f22'), rot, self.mouth_open, scale=(1.15, 0.85, 1), off=0.007 * T)
         D(f'{nom}_langue', 0.032 * T, L((0, fy, 2.225)), flat(f'{nom}_langueM', '#d9626a'), rot, self.mouth_open, scale=(1.4, 0.7, 1), off=0.009 * T)
+        mg = flat(f'{nom}_gorge', '#5a1f22')
+        # bouche « O » (surprise) et bouche « D » (grand sourire)
+        self.mouth_O = empty(f'{nom}_boucheOO', L((0, fy, 2.27)), self.mouth)
+        D(f'{nom}_boucheOOc', 0.05 * T, L((0, fy, 2.27)), mk, rot, self.mouth_O, scale=(0.85, 1.15, 1), off=0.004 * T)
+        D(f'{nom}_boucheOOg', 0.037 * T, L((0, fy, 2.27)), mg, rot, self.mouth_O, scale=(0.85, 1.15, 1), off=0.007 * T)
+        self.mouth_D = empty(f'{nom}_boucheDD', L((0, fy, 2.30)), self.mouth)
+        D(f'{nom}_boucheDDc', 0.11 * T, L((0, fy, 2.30)), mk, rot, self.mouth_D, scale=(1.0, 0.85, 1), off=0.004 * T, half=True)
+        D(f'{nom}_boucheDDg', 0.092 * T, L((0, fy, 2.295)), mg, rot, self.mouth_D, scale=(1.0, 0.85, 1), off=0.007 * T, half=True)
+        D(f'{nom}_boucheDDl', 0.045 * T, L((0, fy, 2.235)), flat(f'{nom}_langueM', '#d9626a'), rot, self.mouth_D, scale=(1.3, 0.6, 1), off=0.009 * T)
+        # larmes (goutte bleue qui coule sur la joue)
+        self.tears = []
+        mt, mto = flat(f'{nom}_larme', '#6fb8ee'), flat(f'{nom}_larmeC', '#2c6aa8')
+        for sgn in (-1, 1):
+            te = empty(f'{nom}_larmeE{sgn}', L((0.25 * sgn, fy, 2.41)), H)
+            D(f'{nom}_larmeO{sgn}', 0.048 * T, L((0.25 * sgn, fy, 2.41)), mto, rot, te, scale=(0.75, 1.25, 1), off=0.013 * T)
+            D(f'{nom}_larmeI{sgn}', 0.036 * T, L((0.25 * sgn, fy, 2.41)), mt, rot, te, scale=(0.75, 1.25, 1), off=0.016 * T)
+            self.tears.append(te)
         mf = flat(f'{nom}_rousseur', '#bd7650')
         for sgn in (-1, 1):
             for (dx, dz) in ((0.28, 2.37), (0.32, 2.34), (0.25, 2.33), (0.31, 2.395)):
@@ -347,6 +377,8 @@ class Perso:
             mm = toon(f'{nom}_moustacheM', moustache, ombre=0.8)
             mu = sphere(f'{nom}_moustache', 0.11 * T, L((0, fy + 0.02, 2.34)), mm, scale=(1.5, 0.45, 0.45), parent=H)
             outline(mu, ep * 0.7)
+        self.head.scale = (1.12, 1.12, 1.12)
+        self.mouth.scale = (1.35, 1.35, 1.35)
         self.t = T
 
     def bouche(self, f, mo, triste=False):
@@ -355,6 +387,48 @@ class Perso:
         on, off = (1, 1, 1), (0.01, 0.01, 0.01)
         self.mouth_line.scale = on if (mo < 0.12 and not triste) else off; self.mouth_line.keyframe_insert('scale', frame=f)
         self.mouth_sad.scale = on if (mo < 0.12 and triste) else off; self.mouth_sad.keyframe_insert('scale', frame=f)
+
+    # préréglages : (sourcils dz, angle sourcils (+ = intérieur levé, triste), taille yeux, regard, bouche, taille pupilles)
+    EXPR = {
+        'neutre':  (0.00, 0, 1.00, (0, 0), 'ligne', 1.0),
+        'triste':  (0.03, 42, 0.86, (0, -0.6), 'triste', 1.0),
+        'pleure':  (0.045, 46, 0.80, (0, -0.4), 'triste', 1.05),
+        'choc':    (0.10, 12, 1.16, (0, 0.1), 'O', 0.72),
+        'inquiet': (0.045, 34, 1.02, (0.4, 0), 'triste', 0.95),
+        'content': (0.04, -6, 0.95, (0, 0), 'D', 1.05),
+        'colere':  (-0.035, -32, 0.92, (0, 0), 'triste', 0.95),
+    }
+    def expr(self, f, a='neutre', b=None, k=0.0, mo=0.0, blink=0.0, larme=None, look=None):
+        """Expression du visage à l'image f : mélange a -> b (k 0..1), parole mo, clignement, larmes (0..1 = coulée)."""
+        A = self.EXPR[a]; B = self.EXPR[b] if b else A
+        mix = lambda x, y: x + (y - x) * k
+        dz, ang, sz, lk, bt, ps = mix(A[0], B[0]), mix(A[1], B[1]), mix(A[2], B[2]), (mix(A[3][0], B[3][0]), mix(A[3][1], B[3][1])), (B[4] if k > 0.5 else A[4]), mix(A[5], B[5])
+        if look is not None: lk = look
+        rad = math.radians
+        if not hasattr(self, '_rest'): self._rest = {}
+        for o in self.pupils + self.brows + self.tears:
+            self._rest.setdefault(o.name, Vector(o.location))
+        for bo, sgn in zip(self.brows, (-1, 1)):
+            bo.location = self._rest[bo.name] + Vector((0, 0, dz * self.t)); bo.rotation_euler = (0, rad(ang * sgn), 0)
+            bo.keyframe_insert('location', frame=f); bo.keyframe_insert('rotation_euler', frame=f)
+        for eo in self.eyes:
+            eo.scale = (sz * 1.1, 1, max(0.06, sz * 1.1 * (1 - blink))); eo.keyframe_insert('scale', frame=f)
+        for pe in self.pupils:
+            pe.location = self._rest[pe.name] + Vector((lk[0] * 0.05 * self.t, 0, lk[1] * 0.05 * self.t)); pe.scale = (ps, ps, ps)
+            pe.keyframe_insert('location', frame=f); pe.keyframe_insert('scale', frame=f)
+        on, off = (1, 1, 1), (0.001, 0.001, 0.001)
+        parle = mo > 0.12
+        for obj, typ in ((self.mouth_line, 'ligne'), (self.mouth_sad, 'triste'), (self.mouth_O, 'O'), (self.mouth_D, 'D')):
+            obj.scale = on if (bt == typ and not parle) else off; obj.keyframe_insert('scale', frame=f)
+        m2 = max(0.0, min(1.0, mo))
+        self.mouth_open.scale = (0.65 + 0.35 * m2, 1, max(0.001, m2)) if parle else off; self.mouth_open.keyframe_insert('scale', frame=f)
+        for te in self.tears:
+            if larme is None or larme <= 0:
+                te.scale = off
+            else:
+                te.scale = on
+                te.location = self._rest[te.name] + Vector((0, 0, -0.22 * self.t * (larme % 1.0)))
+            te.keyframe_insert('scale', frame=f); te.keyframe_insert('location', frame=f)
 
     def cligne(self, f, b):
         for eo in self.eyes:
@@ -408,7 +482,7 @@ def camera(loc, cible, lens=24, nom='cam'):
     return c, t
 
 def lumieres(soleil_rot=(50, 10, 30), force=3.0, fill=0.0):
-    sd = bpy.data.lights.new('soleil', 'SUN'); sd.energy = force; sd.angle = math.radians(20)
+    sd = bpy.data.lights.new('soleil', 'SUN'); sd.energy = force; sd.angle = math.radians(1.5)
     so = bpy.data.objects.new('soleil', sd); bpy.context.collection.objects.link(so)
     so.rotation_euler = tuple(math.radians(a) for a in soleil_rot)
     try: sd.use_shadow = True
