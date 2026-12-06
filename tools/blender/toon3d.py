@@ -51,19 +51,27 @@ def toon(nom, couleur, ombre=0.72, doux=0.12, lisse=False, emi=0.0):
     dif = n.new('ShaderNodeBsdfDiffuse'); dif.inputs[0].default_value = (1, 1, 1, 1)
     s2r = n.new('ShaderNodeShaderToRGB')
     bw = n.new('ShaderNodeRGBToBW')
+    mr = n.new('ShaderNodeMapRange'); mr.inputs[1].default_value = 0.0; mr.inputs[2].default_value = 2.4
     ramp = n.new('ShaderNodeValToRGB')
     r = ramp.color_ramp
-    r.interpolation = 'EASE' if not lisse else 'LINEAR'
-    r.elements[0].position = 0.42 if not lisse else 0.0
-    r.elements[0].color = (ombre, ombre, ombre, 1)
-    r.elements[1].position = 0.42 + doux if not lisse else 0.9
-    r.elements[1].color = (1, 1, 1, 1)
+    froid = lambda k: (k * 0.93, k * 0.92, min(1.0, k * 1.06), 1)   # ombres teintées bleu-violet
+    if not lisse:
+        r.interpolation = 'EASE'
+        r.elements[0].position = 0.17; r.elements[0].color = froid(ombre)
+        r.elements[1].position = 0.17 + doux * 0.6; r.elements[1].color = (1, 1, 1, 1)
+        e = r.elements.new(0.62); e.color = (1, 1, 1, 1)
+        e = r.elements.new(0.80); e.color = (1.07, 1.05, 1.0, 1)  # reflet chaud côté lumière
+    else:
+        r.interpolation = 'LINEAR'
+        r.elements[0].position = 0.0; r.elements[0].color = froid(ombre)
+        r.elements[1].position = 0.45; r.elements[1].color = (1, 1, 1, 1)
+        e = r.elements.new(0.9); e.color = (1.04, 1.03, 1.0, 1)
     mul = n.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'
     mul.inputs[0].default_value = 1.0
     mul.inputs[6].default_value = hexc(couleur)
     em = n.new('ShaderNodeEmission'); em.inputs[1].default_value = 1.0
     l.new(dif.outputs[0], s2r.inputs[0]); l.new(s2r.outputs[0], bw.inputs[0])
-    l.new(bw.outputs[0], ramp.inputs[0])
+    l.new(bw.outputs[0], mr.inputs[0]); l.new(mr.outputs[0], ramp.inputs[0])
     l.new(ramp.outputs[0], mul.inputs[7]); l.new(mul.outputs[2], em.inputs[0])
     l.new(em.outputs[0], out.inputs[0])
     _MATS[key] = m
@@ -200,7 +208,7 @@ class Perso:
     Unité : la tête fait ~1 de large. Hauteur debout ~3,3 têtes."""
     def __init__(self, nom='perso', loc=(0, 0, 0), peau=SKIN, cheveux='#6b3f22', haut='#3f8f86',
                  bas='#2f3f73', chaussures='#b8323b', semelle='#f1ece4', ep=0.022, taille=1.0,
-                 cheveux_style='mèches', cordons='#f4efe6', lunettes=False, moustache=None):
+                 cheveux_style='mèches', cordons='#f4efe6', lunettes=False, moustache=None, joues='#eba28e'):
         ep = ep * taille
         self.nom = nom; self.ep = ep
         T = taille
@@ -326,6 +334,8 @@ class Perso:
             pe = empty(f'{nom}_pupille{sgn}', L((ex, fy, 2.48)), eo)
             D(f'{nom}_pup{sgn}', 0.064 * T, L((ex, fy, 2.48)), mk, rot, pe, scale=(0.88, 1.12, 1), off=0.008 * T)
             D(f'{nom}_reflet{sgn}', 0.02 * T, L((ex + 0.022, fy, 2.51)), mw, rot, pe, off=0.011 * T)
+            D(f'{nom}_reflet2{sgn}', 0.011 * T, L((ex - 0.02, fy, 2.455)), mw, rot, pe, off=0.011 * T)
+            D(f'{nom}_joue{sgn}', 0.075 * T, L((0.27 * sgn, fy, 2.33)), flat(f'{nom}_joueM', joues), rot, H, scale=(1.25, 0.8, 1), off=0.003 * T)
             self.eyes.append(eo); self.pupils.append(pe)
         self.brows = []
         mbr = flat(f'{nom}_sourcil', '#2b1a10')

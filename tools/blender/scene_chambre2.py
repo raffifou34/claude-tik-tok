@@ -212,6 +212,9 @@ for f in range(1, 181):
     P.expr(f, a_, b_, k_, mo=mo, blink=bl, larme=la, look=look)
     br = 0.5 + 0.5 * math.sin(t * 2.4) + (0.6 * math.sin(t * 9) if 1.4 < t < 2.8 else 0)   # sanglots
     P.chest.scale = (1 + 0.012 * br, 1 + 0.012 * br, 1 + 0.02 * br); P.chest.keyframe_insert('scale', frame=f)
+    # micro-mouvements de tête (vivant)
+    P.neck.rotation_euler = (math.radians(1.6 * math.sin(t * 1.7) + 0.8 * math.sin(t * 4.3)), math.radians(1.4 * math.sin(t * 1.3 + 1)), math.radians(2.0 * math.sin(t * 0.9 + 2)))
+    P.neck.keyframe_insert('rotation_euler', frame=f)
 # caméra : plan large en orbite (0-3.4 s) puis COUPE sur gros plan du visage (3.4-6 s)
 CUT = F(3.4)
 for f, loc, tgt in ((1, (-1.25, -1.95, 1.95), (0.25, 0.6, 0.95)), (CUT - 1, (-0.7, -1.3, 1.7), (0.15, 0.45, 1.2)),

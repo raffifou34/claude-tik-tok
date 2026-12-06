@@ -163,6 +163,9 @@ for f in range(1, 91):
     P.expr(f, a_, b_, k_, blink=bl, larme=la, look=look)
     br = 0.5 + 0.5 * math.sin(t * 2.2) + (0.5 * math.sin(t * 9) if 0.7 < t < 2.2 else 0)
     P.chest.scale = (1 + 0.012 * br, 1 + 0.012 * br, 1 + 0.02 * br); P.chest.keyframe_insert('scale', frame=f)
+    # micro-mouvements de tête (vivant)
+    P.neck.rotation_euler = (math.radians(1.6 * math.sin(t * 1.7) + 0.8 * math.sin(t * 4.3)), math.radians(1.4 * math.sin(t * 1.3 + 1)), math.radians(2.0 * math.sin(t * 0.9 + 2)))
+    P.neck.keyframe_insert('rotation_euler', frame=f)
 for f, (loc, tgt) in ((1, ((-1.4, -1.6, 0.95), (0.35, 2.4, 1.5))), (90, ((-0.4, 0.25, 1.4), (0.45, 2.3, 1.62)))):
     cam.location = loc; cam.keyframe_insert('location', frame=f)
     cible.location = tgt; cible.keyframe_insert('location', frame=f)

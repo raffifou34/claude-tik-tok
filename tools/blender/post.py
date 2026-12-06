@@ -18,7 +18,7 @@ def post(src, dst, pluie=False, halo=False, nuit=False, seed=0):
     b = np.asarray(im.filter(ImageFilter.GaussianBlur(9))).astype(np.float32)
     if halo:   # halo doux autour des sources très claires (lampadaires, fenêtres)
         lum = a.mean(axis=2)
-        m = (np.clip((lum - 225) / 30, 0, 1)[..., None] * a)
+        m = (np.clip((lum - 215) / 30, 0, 1) * np.clip((a[..., 0] - a[..., 2] - 20) / 20, 0, 1))[..., None] * a
         g = np.asarray(Image.fromarray(m.astype(np.uint8)).filter(ImageFilter.GaussianBlur(40))).astype(np.float32)
         a = np.clip(a + g * 1.6, 0, 255)
         b = np.clip(b + g * 1.6, 0, 255)
@@ -29,6 +29,9 @@ def post(src, dst, pluie=False, halo=False, nuit=False, seed=0):
     # léger voile / désaturation (les originales sont un peu « laiteuses »)
     g = o.mean(axis=2, keepdims=True)
     o = o * 0.93 + g * 0.07
+    # léger grain (moins « plastique »)
+    rng0 = np.random.default_rng(seed + 99)
+    o = o + rng0.normal(0, 2.2, o.shape[:2])[..., None]
     if nuit:
         o = o * np.array([0.86, 0.86, 1.0], np.float32)
     im2 = Image.fromarray(np.clip(o, 0, 255).astype(np.uint8))
